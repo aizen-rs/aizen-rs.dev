@@ -1,13 +1,14 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Aizen — Post-Quantum Cryptography Security Infrastructure in Rust</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23111315'/%3E%3Cpath d='M16 4 27 9C27 18 23 24 16 28 9 24 5 18 5 9Z' fill='none' stroke='white' stroke-width='1.6'/%3E%3Cpath fill='white' fill-rule='evenodd' d='M16 8 23 21H20L19 19H13L12 21H9ZM16 13 14 17H18Z'/%3E%3C/svg%3E">
   <meta
     name="description"
-    content="Concurrent PQC TLS auditing with CycloneDX 1.6 CBOM, SNI multi-routing HTTP/2 reverse proxy with SIGHUP hot-reload, and mutually authenticated L4 tunnels in Rust."
-  />
+    content="Audit TLS endpoints, run a reverse proxy, and establish mutually authenticated tunnels with Aizen, a Rust toolkit for post-quantum TLS."
+  >
   <style>
     /* ==========================================================================
        Design Tokens: Ink-Wash Minimalism × Systems Engineering Precision
@@ -164,6 +165,15 @@
       width: 30px;
       height: 30px;
       flex-shrink: 0;
+    }
+
+    .brand-wordmark {
+      font-family: "Chalkboard SE", "Segoe Print", var(--font-sans);
+      font-size: 1.5rem;
+      font-style: normal;
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: 0;
     }
 
     .version-pill {
@@ -444,6 +454,28 @@
       text-decoration: underline;
     }
 
+    .quick-start {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+      max-width: 860px;
+      margin-top: 12px;
+      padding: 8px 14px;
+      background: var(--bg-code);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      font-size: 0.84rem;
+    }
+
+    .quick-start .copy-btn {
+      margin-inline-start: auto;
+    }
+
+    .footer-brand {
+      color: var(--text-primary);
+    }
+
     /* ==========================================================================
        Section Common Headers
        ========================================================================== */
@@ -493,76 +525,47 @@
       padding: 24px;
       margin-bottom: 24px;
       box-shadow: var(--shadow-card);
+      overflow-x: auto;
     }
 
-    .arch-tier {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-    }
-
-    .arch-tier-label {
-      font-family: var(--font-mono);
-      font-size: 0.7rem;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--text-muted);
-      margin-bottom: 8px;
-    }
-
-    .arch-node {
-      background: var(--bg-subtle);
-      border: 1px solid var(--border-hairline);
-      border-radius: var(--radius-md);
-      padding: 12px 18px;
-      text-align: center;
+    .arch-diagram svg {
+      display: block;
       width: 100%;
+      min-width: 740px;
+      height: auto;
     }
 
-    .arch-node.cli-node {
-      max-width: 440px;
-      border-color: var(--border-strong);
+    .arch-diagram .topology-node {
+      fill: var(--bg-subtle);
+      stroke: var(--border-strong);
     }
 
-    .arch-node.core-node {
-      max-width: 780px;
-      background: var(--accent-teal-soft);
-      border-color: var(--accent-teal-border);
+    .arch-diagram .topology-core {
+      fill: var(--accent-teal-soft);
+      stroke: var(--accent-teal-border);
     }
 
-    .arch-mid-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 14px;
-      width: 100%;
-      max-width: 780px;
+    .arch-diagram .topology-edge {
+      fill: none;
+      stroke: var(--text-secondary);
+      stroke-width: 1.5;
     }
 
-    .arch-connector {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      height: 28px;
-      color: var(--text-muted);
+    .arch-diagram .topology-arrow {
+      fill: var(--text-secondary);
+    }
+
+    .arch-diagram text {
+      fill: var(--text-primary);
       font-family: var(--font-mono);
-      font-size: 0.75rem;
+      font-size: 16px;
+      text-anchor: middle;
     }
 
-    .arch-node-title {
-      font-family: var(--font-mono);
-      font-weight: 700;
-      font-size: 0.92rem;
-      color: var(--text-primary);
-    }
-
-    .arch-node.core-node .arch-node-title {
-      color: var(--accent-teal);
-    }
-
-    .arch-node-sub {
-      font-size: 0.78rem;
-      color: var(--text-secondary);
-      margin-top: 3px;
+    .arch-diagram .topology-label {
+      fill: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 15px;
     }
 
     .crates-grid {
@@ -923,17 +926,29 @@
       .hero {
         padding: 44px 0 40px;
       }
-      .arch-mid-grid {
-        grid-template-columns: 1fr;
+      .header-inner, .brand, .nav-group, .ext-links {
+        gap: 8px;
       }
-      .ext-links {
+      .header-inner {
+        padding-inline: 12px;
+      }
+      .ext-links .crates-link, #theme-label {
         display: none;
+      }
+      .ext-links a, .theme-toggle {
+        white-space: nowrap;
       }
       .install-tabs {
         padding: 10px;
       }
       .wb-panel {
         padding: 16px;
+      }
+    }
+
+    @media (max-width: 380px) {
+      .header-inner .version-pill {
+        display: none;
       }
     }
   </style>
@@ -943,16 +958,21 @@
   <header class="site-header">
     <div class="container header-inner">
       <a href="#" class="brand" aria-label="Aizen Home">
-        <!-- Geometric Ink-Wash Emblem + Vermilion Seal ("印") -->
-        <svg class="brand-logo" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <rect x="1.5" y="1.5" width="33" height="33" rx="7" stroke="currentColor" stroke-width="1.5" />
-          <!-- Ink-wash geometric peak / shield strokes -->
-          <path d="M18 7.5L9.5 27.5H13.6L18 16.6L22.4 27.5H26.5L18 7.5Z" fill="currentColor" />
-          <path d="M12.5 21.5H23.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
-          <!-- Vermilion Seal Square -->
-          <rect x="25.5" y="6.5" width="4.5" height="4.5" rx="0.8" fill="#C83E37" />
+        <svg class="brand-logo" viewBox="250 250 1548 1548" fill="currentColor" aria-hidden="true">
+          <!-- Central A and its cutout. -->
+          <path fill-rule="evenodd" d="M1024 474 1498 1338H1332L1240 1170H808L716 1338H550ZM1024 766 881 1028H1167Z"/>
+          <!-- Left shield facets followed by their mirrored counterparts. -->
+          <g id="brand-shield-half">
+            <path d="M1003 290V424L525 639 399 560Z
+                     M378 598 506 678C510 875 544 1046 597 1164L522 1305C422 1111 379 869 378 598Z
+                     M564 1381H723C807 1472 902 1549 1003 1606V1758C825 1661 666 1523 564 1381Z
+                     M537 671 680 597 933 551 904 605Z
+                     M537 694 695 989 666 1043 546 814Z
+                     M824 1222 1012 1571 928 1519 797 1276Z"/>
+          </g>
+          <use href="#brand-shield-half" transform="translate(2048 0) scale(-1 1)"/>
         </svg>
-        <span>aizen</span>
+        <span class="brand-wordmark">Aizen</span>
         <span class="version-pill">v0.2.0</span>
       </a>
 
@@ -968,7 +988,7 @@
 
         <div class="ext-links">
           <a href="https://github.com/aizen-rs/aizen" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
-          <a href="https://crates.io/crates/aizen" target="_blank" rel="noopener noreferrer">crates.io ↗</a>
+          <a class="crates-link" href="https://crates.io/crates/aizen" target="_blank" rel="noopener noreferrer">crates.io ↗</a>
           <a href="https://docs.rs/aizen/0.2.0" target="_blank" rel="noopener noreferrer">docs.rs ↗</a>
         </div>
 
@@ -992,8 +1012,7 @@
         <h1 class="hero-title">Quantum-Resistant Security Infrastructure, Engineered in Rust.</h1>
 
         <p class="hero-subtitle">
-          Concurrent PQC TLS auditing with CycloneDX 1.6 CBOM, SNI multi-routing HTTP/2 reverse proxy with
-          <code>SIGHUP</code> hot-reload, and mutually authenticated L4 tunnels — compiled into ~3&nbsp;MB zero-dependency binaries.
+          Audit TLS endpoints, run a reverse proxy, and establish mutually authenticated tunnels with Aizen.
         </p>
 
         <div class="hero-meta-row">
@@ -1029,20 +1048,41 @@
           <div class="install-body">
             <pre class="install-panel active" data-install-panel="cargo"><code>cargo install aizen --version 0.2.0 --locked</code></pre>
 
-            <pre class="install-panel" data-install-panel="macos"><code>curl -LO https://github.com/aizen-rs/aizen/releases/download/v0.2.0/aizen-v0.2.0-aarch64-apple-darwin.tar.gz
-curl -LO https://github.com/aizen-rs/aizen/releases/download/v0.2.0/aizen-v0.2.0-aarch64-apple-darwin.tar.gz.sha256
-shasum -a 256 -c aizen-v0.2.0-aarch64-apple-darwin.tar.gz.sha256
-tar -xzf aizen-v0.2.0-aarch64-apple-darwin.tar.gz</code></pre>
+            <pre class="install-panel" data-install-panel="macos"><code>version=v0.2.0
+target=aarch64-apple-darwin
+package="aizen-${version}-${target}"
+base_url="https://github.com/aizen-rs/aizen/releases/download/${version}"
+curl -fLO "${base_url}/${package}.tar.gz" &amp;&amp;
+  curl -fLO "${base_url}/${package}.tar.gz.sha256" &amp;&amp;
+  shasum -a 256 -c "${package}.tar.gz.sha256" &amp;&amp;
+  tar -xzf "${package}.tar.gz" &amp;&amp;
+  install -d "$HOME/.local/bin" &amp;&amp;
+  install -m 0755 "${package}/aizen" "$HOME/.local/bin/aizen" &amp;&amp;
+  "$HOME/.local/bin/aizen" --version</code></pre>
 
-            <pre class="install-panel" data-install-panel="linux-x64"><code>curl -LO https://github.com/aizen-rs/aizen/releases/download/v0.2.0/aizen-v0.2.0-x86_64-unknown-linux-gnu.tar.gz
-curl -LO https://github.com/aizen-rs/aizen/releases/download/v0.2.0/aizen-v0.2.0-x86_64-unknown-linux-gnu.tar.gz.sha256
-sha256sum -c aizen-v0.2.0-x86_64-unknown-linux-gnu.tar.gz.sha256
-tar -xzf aizen-v0.2.0-x86_64-unknown-linux-gnu.tar.gz</code></pre>
+            <pre class="install-panel" data-install-panel="linux-x64"><code>version=v0.2.0
+target=x86_64-unknown-linux-gnu
+package="aizen-${version}-${target}"
+base_url="https://github.com/aizen-rs/aizen/releases/download/${version}"
+curl -fLO "${base_url}/${package}.tar.gz" &amp;&amp;
+  curl -fLO "${base_url}/${package}.tar.gz.sha256" &amp;&amp;
+  sha256sum -c "${package}.tar.gz.sha256" &amp;&amp;
+  tar -xzf "${package}.tar.gz" &amp;&amp;
+  install -d "$HOME/.local/bin" &amp;&amp;
+  install -m 0755 "${package}/aizen" "$HOME/.local/bin/aizen" &amp;&amp;
+  "$HOME/.local/bin/aizen" --version</code></pre>
 
-            <pre class="install-panel" data-install-panel="linux-arm64"><code>curl -LO https://github.com/aizen-rs/aizen/releases/download/v0.2.0/aizen-v0.2.0-aarch64-unknown-linux-gnu.tar.gz
-curl -LO https://github.com/aizen-rs/aizen/releases/download/v0.2.0/aizen-v0.2.0-aarch64-unknown-linux-gnu.tar.gz.sha256
-sha256sum -c aizen-v0.2.0-aarch64-unknown-linux-gnu.tar.gz.sha256
-tar -xzf aizen-v0.2.0-aarch64-unknown-linux-gnu.tar.gz</code></pre>
+            <pre class="install-panel" data-install-panel="linux-arm64"><code>version=v0.2.0
+target=aarch64-unknown-linux-gnu
+package="aizen-${version}-${target}"
+base_url="https://github.com/aizen-rs/aizen/releases/download/${version}"
+curl -fLO "${base_url}/${package}.tar.gz" &amp;&amp;
+  curl -fLO "${base_url}/${package}.tar.gz.sha256" &amp;&amp;
+  sha256sum -c "${package}.tar.gz.sha256" &amp;&amp;
+  tar -xzf "${package}.tar.gz" &amp;&amp;
+  install -d "$HOME/.local/bin" &amp;&amp;
+  install -m 0755 "${package}/aizen" "$HOME/.local/bin/aizen" &amp;&amp;
+  "$HOME/.local/bin/aizen" --version</code></pre>
           </div>
 
           <div class="install-footer">
@@ -1051,6 +1091,11 @@ tar -xzf aizen-v0.2.0-aarch64-unknown-linux-gnu.tar.gz</code></pre>
               View v0.2.0 Release Assets ↗
             </a>
           </div>
+        </div>
+        <div class="quick-start">
+          <strong>Quick Start</strong>
+          <code id="quick-start-command">aizen scan example.com</code>
+          <button type="button" class="copy-btn" data-copy-target="quick-start-command" aria-label="Copy Quick Start command">Copy</button>
         </div>
       </div>
     </section>
@@ -1067,48 +1112,52 @@ tar -xzf aizen-v0.2.0-aarch64-unknown-linux-gnu.tar.gz</code></pre>
           </p>
         </div>
 
-        <!-- Layered Diagram -->
-        <div class="arch-diagram" aria-label="Aizen 5-Crate Dependency Topology">
-          <div class="arch-tier">
-            <div class="arch-tier-label">Unified Operator Binary</div>
-            <div class="arch-node cli-node">
-              <div class="arch-node-title">aizen</div>
-              <div class="arch-node-sub">Single-threaded Tokio runtime · Subcommands · Signal handling · Exit codes</div>
-            </div>
-          </div>
+        <!-- Topology from the Aizen repository README, Architecture section. -->
+        <section class="arch-diagram" aria-label="Aizen architecture diagram" tabindex="0">
+          <svg viewBox="0 0 1000 270" role="img" aria-labelledby="topology-title topology-description">
+            <title id="topology-title">Aizen workspace and gateway topology</title>
+            <desc id="topology-description">The Aizen CLI dispatches to scan, gate, and tunnel. All three use aizen-core for TLS policy and evidence. The client connects to gate over hybrid-capable TLS. Gate connects separately to the upstream over HTTP or verified classical HTTPS.</desc>
+            <defs>
+              <marker id="topology-arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path class="topology-arrow" d="M0 0 L10 5 L0 10 Z"></path>
+              </marker>
+            </defs>
 
-          <div class="arch-connector">│ depends on │</div>
+            <g class="topology-edge" marker-end="url(#topology-arrow)">
+              <path marker-start="url(#topology-arrow)" d="M140 49 H415"></path>
+              <path marker-start="url(#topology-arrow)" d="M535 49 H858"></path>
+              <path d="M305 148 H348 Q360 148 360 136 V76 Q360 64 372 64 H415"></path>
+              <path d="M305 156 H415"></path>
+              <path d="M305 164 H348 Q360 164 360 176 V225 Q360 237 372 237 H415"></path>
+              <path d="M535 64 H550 Q562 64 562 76 V130 Q562 142 574 142 H600"></path>
+              <path d="M535 156 H600"></path>
+              <path d="M535 237 H550 Q562 237 562 225 V182 Q562 170 574 170 H600"></path>
+            </g>
 
-          <div class="arch-tier">
-            <div class="arch-tier-label">Protocol &amp; Edge Services</div>
-            <div class="arch-mid-grid">
-              <div class="arch-node">
-                <div class="arch-node-title">aizen-scan</div>
-                <div class="arch-node-sub">Bounded TLS prober &amp; CycloneDX 1.6 CBOM writer</div>
-              </div>
-              <div class="arch-node">
-                <div class="arch-node-title">aizen-gate</div>
-                <div class="arch-node-sub">SNI router, ALPN h2/http1.1 proxy &amp; atomic reload</div>
-              </div>
-              <div class="arch-node">
-                <div class="arch-node-title">aizen-tunnel</div>
-                <div class="arch-node-sub">mTLS L4 TCP relay with AZT1 framing</div>
-              </div>
-            </div>
-          </div>
+            <g class="topology-node">
+              <rect x="18" y="24" width="122" height="50" rx="8"></rect>
+              <rect x="165" y="131" width="140" height="50" rx="8"></rect>
+              <rect x="415" y="24" width="120" height="50" rx="8"></rect>
+              <rect x="415" y="131" width="120" height="50" rx="8"></rect>
+              <rect x="415" y="212" width="120" height="50" rx="8"></rect>
+              <rect class="topology-core" x="600" y="114" width="230" height="84" rx="8"></rect>
+              <rect x="858" y="24" width="124" height="50" rx="8"></rect>
+            </g>
 
-          <div class="arch-connector">│ enforces cryptographic policy &amp; typestates │</div>
-
-          <div class="arch-tier">
-            <div class="arch-tier-label">Cryptographic &amp; Policy Foundation</div>
-            <div class="arch-node core-node">
-              <div class="arch-node-title">aizen-core</div>
-              <div class="arch-node-sub">
-                aws-lc-rs TLS builders · HandshakeEvidence · RiskPolicy · PendingIngress · AuthorizedHybridStream&lt;IO&gt;
-              </div>
-            </div>
-          </div>
-        </div>
+            <g dominant-baseline="middle">
+              <text x="79" y="49">Client</text>
+              <text x="235" y="156">aizen CLI</text>
+              <text x="475" y="49">gate</text>
+              <text x="475" y="156">scan</text>
+              <text x="475" y="237">tunnel</text>
+              <text x="715" y="146">aizen-core</text>
+              <text class="topology-label" x="715" y="168">TLS policy and evidence</text>
+              <text x="920" y="49">Upstream</text>
+              <text class="topology-label" x="278" y="32">Hybrid-capable TLS</text>
+              <text class="topology-label" x="696" y="32">HTTP or verified classical HTTPS</text>
+            </g>
+          </svg>
+        </section>
 
         <!-- 5 Crate Cards -->
         <div class="crates-grid">
@@ -1240,7 +1289,7 @@ tar -xzf aizen-v0.2.0-aarch64-unknown-linux-gnu.tar.gz</code></pre>
             </button>
             <button type="button" class="wb-tab" role="tab" aria-selected="false" data-wb-tab="gate">
               <span class="wb-tab-cmd">aizen gate</span>
-              <span class="wb-tab-desc">SNI Multi-Routing, HTTP/2 &amp; SIGHUP Reload</span>
+              <span class="wb-tab-desc">SNI Multi-Routing, HTTP/2 &amp; Zero-Downtime TLS Certificate Reload</span>
             </button>
             <button type="button" class="wb-tab" role="tab" aria-selected="false" data-wb-tab="tunnel">
               <span class="wb-tab-cmd">aizen tunnel</span>
@@ -1325,7 +1374,7 @@ tar -xzf aizen-v0.2.0-aarch64-unknown-linux-gnu.tar.gz</code></pre>
           <div class="wb-panel" data-wb-panel="gate">
             <div class="wb-grid">
               <div class="wb-info">
-                <h3>SNI Multi-Routing &amp; Zero-Downtime Reload</h3>
+                <h3>SNI Multi-Routing &amp; Zero-Downtime TLS Certificate Reload</h3>
                 <p>
                   Terminate post-quantum TLS at the edge without modifying legacy HTTP/1.1 or HTTP/2 backends.
                 </p>
@@ -1333,14 +1382,14 @@ tar -xzf aizen-v0.2.0-aarch64-unknown-linux-gnu.tar.gz</code></pre>
                   <li><strong>ClientHello Pre-Selection:</strong> Inspects SNI via <code>PendingIngress</code> before committing a TLS configuration, allowing strict <code>hybrid-required</code> and transitional <code>hybrid-preferred</code> domains on one port.</li>
                   <li><strong>Domain-Fronting Defense:</strong> Enforces exact match between TLS SNI and HTTP/1.1 <code>Host</code> or HTTP/2 <code>:authority</code>; mismatches fail closed with <code>421 Misdirected Request</code>.</li>
                   <li><strong>Bidirectional ALPN:</strong> Independently negotiates <code>h2</code> and <code>http/1.1</code> on ingress and HTTPS upstreams with frame-level streaming and per-stream idle timers.</li>
-                  <li><strong>Atomic SIGHUP Rotation:</strong> Validates key match, SAN coverage, and expiry before swapping snapshots via <code>ArcSwap</code>; invalid files roll back cleanly.</li>
+                  <li><strong>Zero-Downtime TLS Certificate Reload:</strong> On Unix, <code>SIGHUP</code> validates the certificate and key files and atomically replaces the TLS identity table. Active connections retain their TLS sessions, and failed validation keeps the current table in service. Route policies and upstreams are loaded at startup.</li>
                 </ul>
               </div>
 
               <div>
                 <div class="code-window cli-bar">
                   <div class="code-window-bar">
-                    <span>CLI Command &amp; Live Reload</span>
+                    <span>CLI Command &amp; TLS Certificate Reload</span>
                     <button type="button" class="copy-btn" data-copy-target="gate-cmd">Copy</button>
                   </div>
                   <pre id="gate-cmd"><code><span class="tok-k">aizen</span> gate <span class="tok-f">--listen</span> 0.0.0.0:443 <span class="tok-f">--config</span> /etc/aizen/gate.toml
@@ -1469,7 +1518,7 @@ kill -HUP $(pidof aizen)</code></pre>
   <footer class="site-footer">
     <div class="container footer-inner">
       <div>
-        <strong style="color: var(--text-primary);">Aizen</strong> — Post-Quantum Cryptography Security Infrastructure in Rust · Licensed under
+        <strong class="footer-brand">Aizen</strong> — Post-Quantum Cryptography Security Infrastructure in Rust · Licensed under
         <span class="mono">MIT OR Apache-2.0</span>
       </div>
 
@@ -1543,14 +1592,17 @@ kill -HUP $(pidof aizen)</code></pre>
         document.body.appendChild(textarea);
         textarea.select();
         try {
-          document.execCommand("copy");
-          onSuccess();
-        } catch (_) {
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(text).then(onSuccess);
+          if (document.execCommand("copy") === true) {
+            onSuccess();
+            return;
           }
+        } catch (_) {
+          // Try the Clipboard API if the legacy command is unavailable.
         } finally {
           document.body.removeChild(textarea);
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(onSuccess, () => {});
         }
       }
 
