@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Add post-quantum TLS to a web app | Aizen Docs</title>
+  <meta name="description" content="Put Aizen in front of a local HTTP service and verify the hybrid TLS handshake.">
+  <link rel="canonical" href="https://aizen-rs.dev/docs/gate.html">
+  <link rel="stylesheet" href="./docs.css">
+</head>
+<body>
+  <header class="top">
+    <nav aria-label="Site">
+      <a href="../">← Aizen</a>
+    </nav>
+  </header>
+  <div class="layout">
+    <aside class="sidebar" aria-label="Guides and references">
+      <nav aria-label="Documentation">
+        <a href="index.html">Overview</a>
+        <div class="sidebar-group">
+          <p>Guides</p>
+          <a href="gate.html" aria-current="page">Gate · Web traffic</a>
+          <a href="scan.html">Scan · Check TLS</a>
+          <a href="tunnel.html">Tunnel · TCP</a>
+        </div>
+        <div class="sidebar-group">
+          <p>Examples</p>
+          <a href="examples.html">CLI and configuration</a>
+          <a href="rust.html">Rust examples</a>
+        </div>
+        <div class="sidebar-group">
+          <p>Reference</p>
+          <a href="cli.html">Command and config options</a>
+          <a href="http.html">Gateway metrics endpoint</a>
+          <details class="api-group">
+            <summary>Rust library reference</summary>
+            <a href="https://docs.rs/aizen/0.3.0/">Aizen CLI on docs.rs ↗</a>
+            <a href="https://docs.rs/aizen-core/0.3.0/">aizen-core ↗</a>
+            <a href="https://docs.rs/aizen-gate/0.3.0/">aizen-gate ↗</a>
+            <a href="https://docs.rs/aizen-scan/0.3.0/">aizen-scan ↗</a>
+            <a href="https://docs.rs/aizen-tunnel/0.3.0/">aizen-tunnel ↗</a>
+          </details>
+        </div>
+      </nav>
+    </aside>
+    <main>
+    <article>
+      <header>
+        <h1 id="add-post-quantum-tls-to-a-web-app">Add post-quantum TLS to a web app</h1>
+        <p>Start with a page served over plain HTTP. Put Aizen in front of it, open the same page over HTTPS, and check that the connection negotiated hybrid post-quantum TLS.</p>
+      </header>
+        <p class="guide-meta"><strong>Before you begin</strong> A local HTTP service, Aizen 0.3.0, OpenSSL with <code>req -addext</code>, and curl. Use Python 3 if you need to start the demo backend.</p>
+
+      <div class="flow">
+        <p><strong>Local lab · Before</strong> Your computer → HTTP on port <code>8080</code> → the demo web app</p>
+        <p><strong>Local lab · After</strong> Your computer → HTTPS on port <code>8443</code> → Aizen → HTTP on port <code>8080</code> → the same demo web app</p>
+      </div>
+      <p>Already serving public HTTPS on port <code>443</code>? See <a href="#server">how to keep your public URL when adding Aizen</a>.</p>
+      <p>Everything in this exercise runs on one computer. <code>127.0.0.1</code> and <code>localhost</code> refer to that computer. You’ll use <code>localhost</code> in the HTTPS address because that’s the name on the test certificate.</p>
+      <p class="note">The commands assume a macOS or Linux terminal. If you already have an HTTP service, skip the Python command and substitute your service’s address.</p>
+
+
+      <section id="before">
+        <h2>1. Open the original page</h2>
+        <p>In terminal 1, start a small web server. Leave it running. If port <code>8080</code> is already in use, choose another port and replace <code>8080</code> throughout this guide.</p>
+        <pre tabindex="0"><code>site_dir="$(mktemp -d)"
+printf 'Hello from my web app\n' &gt; "$site_dir/index.html"
+python3 -m http.server 8080 --bind 127.0.0.1 --directory "$site_dir"</code></pre>
+        <p>In terminal 2, request the page directly. You should see <code>Hello from my web app</code>.</p>
+        <pre tabindex="0"><code>curl -fsS http://127.0.0.1:8080/</code></pre>
+      </section>
+
+      <section id="certificate">
+        <h2>2. Make a local test certificate</h2>
+        <p>In terminal 2, check that <code>aizen --version</code> reports <code>0.3.0</code>. If it isn’t installed, <a href="../#install">choose an installation method</a> first.</p>
+        <p>Create a temporary workspace. These commands make a short-lived test CA and use it to sign a certificate for <code>localhost</code>. The test clients will trust the CA only for the commands shown here.</p>
+        <pre tabindex="0"><code>cd "$(mktemp -d)"
+openssl req -x509 -newkey rsa:2048 -nodes -days 2 \
+  -subj /CN=Aizen-Test-CA -addext 'basicConstraints=critical,CA:TRUE' \
+  -keyout ca-key.pem -out ca.pem
+openssl req -new -newkey rsa:2048 -nodes \
+  -subj /CN=localhost -keyout server-key.pem -out server.csr
+printf 'subjectAltName=DNS:localhost\nextendedKeyUsage=serverAuth\n' &gt; server.ext
+openssl x509 -req -in server.csr -CA ca.pem -CAkey ca-key.pem \
+  -CAcreateserial -days 2 -extfile server.ext -out server.pem
+pwd</code></pre>
+        <p>Keep the directory path printed by <code>pwd</code>. You’ll need it in terminal 3.</p>
+      </section>
+
+      <section id="gateway">
+        <h2>3. Put Aizen in front</h2>
+        <p>In terminal 2, start Aizen on port <code>8443</code>. It will accept HTTPS and send requests to the HTTP service that’s already running on <code>8080</code>. Leave both terminals open.</p>
+        <pre tabindex="0"><code>aizen gate --listen 127.0.0.1:8443 \
+  --cert server.pem --key server-key.pem \
+  --upstream http://127.0.0.1:8080 --policy hybrid-preferred</code></pre>
+        <p><code>hybrid-preferred</code> lets clients with classical TLS use the same HTTPS entry point. The next step checks which group Aizen actually negotiates with the scanner.</p>
+      </section>
+
+      <section id="verify">
+        <h2>4. Verify HTTPS and the hybrid handshake</h2>
+        <p>Open terminal 3 and change to the temporary directory printed in step 2. Request the page through Aizen and trust the test CA for this request.</p>
+        <pre tabindex="0"><code>curl -fsS --cacert ca.pem https://localhost:8443/</code></pre>
+        <p>You should see <code>Hello from my web app</code> again. Now verify the handshake separately.</p>
+        <pre tabindex="0"><code>aizen scan localhost:8443 --ca-cert ca.pem --format json --fail-on-vulnerable</code></pre>
+        <p>Look for <code>"named_group_name": "X25519MLKEM768"</code> and <code>"certificate_trust": "verified"</code>. The first confirms hybrid key exchange on this connection. The second confirms that the scanner verified the gateway certificate.</p>
+        <p class="note">If you get a certificate error, check that terminal 3 is in the test directory and that the hostname is <code>localhost</code>. If the proxy can’t reach the app, retry the original HTTP request from step 1. Use Ctrl+C in terminals 1 and 2 to stop the demo.</p>
+      </section>
+
+      <section id="server">
+        <h2>5. Migrate an existing HTTPS service</h2>
+        <p>Public HTTPS uses port <code>443</code> by default. If users already visit <code>https://app.example.com</code>, keep that URL and route connections on <code>443</code> to Aizen. Give Aizen a certificate trusted by your clients for <code>app.example.com</code>.</p>
+        <div class="flow">
+          <p><strong>Production · Before</strong> Client → HTTPS <code>:443</code> → existing TLS endpoint</p>
+          <p><strong>Production · After</strong> Client → HTTPS <code>:443</code> → Aizen → HTTP or verified HTTPS → existing service</p>
+        </div>
+        <h3 id="production-baseline">Record a baseline</h3>
+        <p>From a client machine, request a known application path and record the status, expected response, certificate trust, and negotiated group. Use a path that your application already serves.</p>
+        <pre tabindex="0"><code>curl -fsS https://app.example.com/
+aizen scan app.example.com:443 --format json</code></pre>
+        <h3 id="production-stage">Stage the new listener</h3>
+        <p>This example starts Aizen on a separate gateway host, so the old public listener can keep serving during testing. Replace the example addresses and PEM paths. Use the public hostname’s trusted certificate on Aizen and an internal origin name covered by the upstream certificate. Point the origin directly at the backend to avoid sending traffic back through the public gateway.</p>
+        <pre tabindex="0"><code>aizen gate --listen 0.0.0.0:443 \
+  --cert /etc/aizen/app-chain.pem --key /etc/aizen/app-key.pem \
+  --upstream https://origin.example.net:8443 \
+  --policy hybrid-preferred --metrics-listen 127.0.0.1:9090</code></pre>
+        <p>Use a service account with permission to bind port <code>443</code> and read the certificate files. If the upstream uses a private CA, add <code>--upstream-ca /etc/aizen/origin-ca.pem</code>. For an HTTP-only origin, use its <code>http://</code> address. The public hybrid TLS connection ends at Aizen, which opens a separate HTTP or verified classical HTTPS connection upstream.</p>
+        <p>Test from a client that can reach the new gateway. With <code>--resolve</code>, curl connects to the new IP while keeping the public hostname for TLS and HTTP. This tests routing and certificate trust before changing DNS.</p>
+        <pre tabindex="0"><code>curl -fsS --resolve app.example.com:443:203.0.113.10 https://app.example.com/</code></pre>
+        <h3 id="production-cutover">Switch traffic and verify</h3>
+        <p>Point the public DNS record or TCP load balancer at the verified listener. A load balancer needs TCP passthrough for clients to negotiate TLS directly with Aizen. If the old service owns the same public IP and port on the same host, use a separate test port first, then move the old listener to a different internal port or address before Aizen binds <code>443</code>.</p>
+        <pre tabindex="0"><code>curl -fsS https://app.example.com/
+aizen scan app.example.com:443 --format json --fail-on-vulnerable</code></pre>
+        <p>Confirm the expected application response, <code>certificate_trust: verified</code>, and <code>named_group_name: X25519MLKEM768</code>. Repeat from a client outside the gateway host so you’re testing the route that users take. Watch request failures using the <a href="./http.html">gateway metrics endpoint</a> and your normal application monitoring.</p>
+        <h3 id="production-rollback">Keep a rollback path</h3>
+        <p>Save the previous DNS or load-balancer target and keep the original listener ready during cutover. If the acceptance checks fail, restore the previous target and rerun the baseline checks. DNS caches can delay the switch back. For a same-host cutover, stop Aizen’s public listener first, then restore the original listener on <code>443</code>.</p>
+      </section>
+
+      <section id="metrics">
+        <h2>Optional: expose gateway metrics</h2>
+        <p>The command in step 3 starts the HTTPS proxy on port <code>8443</code>. To add metrics, stop Aizen with Ctrl+C in terminal 2, then start it again with <code>--metrics-listen</code>. Keep the original web app running on <code>8080</code>.</p>
+        <pre tabindex="0"><code>aizen gate --listen 127.0.0.1:8443 \
+  --cert server.pem --key server-key.pem \
+  --upstream http://127.0.0.1:8080 --policy hybrid-preferred \
+  --metrics-listen 127.0.0.1:9090</code></pre>
+        <p><code>9090</code> is a port chosen for this example. The flag creates a separate plain HTTP listener. In terminal 3, send a request through the proxy, then read the metrics.</p>
+        <pre tabindex="0"><code>curl -fsS --cacert ca.pem https://localhost:8443/
+curl -i http://127.0.0.1:9090/metrics</code></pre>
+        <p>Expect <code>200 OK</code> and lines such as <code>aizen_gate_http_responses_total{status="200"} 1</code> for one successful request after restart. If port <code>9090</code> is taken, pick another free port and use it in both commands. See <a href="./http.html#get-metrics">GET /metrics</a> for the response format and all available counters.</p>
+      </section>
+      <section id="next-steps">
+          <h2>Next steps</h2>
+          <p>Choose a deployment task from <a href="./examples.html#sni">multi-host routing</a>, <a href="./examples.html#reload">certificate rotation</a>, or <a href="./http.html">gateway metrics</a>. For exact flags and route settings, see the <a href="./cli.html#gate">command and configuration reference</a>.</p>
+        </section>
+      </article>
+    </main>
+    <aside class="page-outline" aria-label="Page outline">
+      <nav aria-label="On this page">
+        <strong>On this page</strong>
+        <a class="toc-level-1" href="#add-post-quantum-tls-to-a-web-app">Add post-quantum TLS to a web app</a>
+        <a class="toc-level-2" href="#before">1. Open the original page</a>
+        <a class="toc-level-2" href="#certificate">2. Make a local test certificate</a>
+        <a class="toc-level-2" href="#gateway">3. Put Aizen in front</a>
+        <a class="toc-level-2" href="#verify">4. Verify HTTPS and the hybrid handshake</a>
+        <a class="toc-level-2" href="#server">5. Migrate an existing HTTPS service</a>
+        <a class="toc-level-3" href="#production-baseline">Record a baseline</a>
+        <a class="toc-level-3" href="#production-stage">Stage the new listener</a>
+        <a class="toc-level-3" href="#production-cutover">Switch traffic and verify</a>
+        <a class="toc-level-3" href="#production-rollback">Keep a rollback path</a>
+        <a class="toc-level-2" href="#metrics">Optional: expose gateway metrics</a>
+        <a class="toc-level-2" href="#next-steps">Next steps</a>
+      </nav>
+    </aside>
+  </div>
+</body>
+</html>

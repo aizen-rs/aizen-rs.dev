@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CLI and configuration examples | Aizen Docs</title>
+  <meta name="description" content="Recipes for TLS auditing, proxy deployment, monitoring, and TCP tunnels with Aizen 0.3.0.">
+  <link rel="canonical" href="https://aizen-rs.dev/docs/examples.html">
+  <link rel="stylesheet" href="./docs.css">
+</head>
+<body>
+  <header class="top">
+    <nav aria-label="Site">
+      <a href="../">← Aizen</a>
+    </nav>
+  </header>
+  <div class="layout">
+    <aside class="sidebar" aria-label="Guides and references">
+      <nav aria-label="Documentation">
+        <a href="index.html">Overview</a>
+        <div class="sidebar-group">
+          <p>Guides</p>
+          <a href="gate.html">Gate · Web traffic</a>
+          <a href="scan.html">Scan · Check TLS</a>
+          <a href="tunnel.html">Tunnel · TCP</a>
+        </div>
+        <div class="sidebar-group">
+          <p>Examples</p>
+          <a href="examples.html" aria-current="page">CLI and configuration</a>
+          <a href="rust.html">Rust examples</a>
+        </div>
+        <div class="sidebar-group">
+          <p>Reference</p>
+          <a href="cli.html">Command and config options</a>
+          <a href="http.html">Gateway metrics endpoint</a>
+          <details class="api-group">
+            <summary>Rust library reference</summary>
+            <a href="https://docs.rs/aizen/0.3.0/">Aizen CLI on docs.rs ↗</a>
+            <a href="https://docs.rs/aizen-core/0.3.0/">aizen-core ↗</a>
+            <a href="https://docs.rs/aizen-gate/0.3.0/">aizen-gate ↗</a>
+            <a href="https://docs.rs/aizen-scan/0.3.0/">aizen-scan ↗</a>
+            <a href="https://docs.rs/aizen-tunnel/0.3.0/">aizen-tunnel ↗</a>
+          </details>
+        </div>
+      </nav>
+    </aside>
+    <main>
+      <article>
+        <header>
+          <h1 id="examples">CLI and configuration examples</h1>
+          <p>Recipes for TLS auditing, proxy deployment, monitoring, and TCP tunnels with Aizen 0.3.0.</p>
+        </header>
+        <section id="batch">
+          <h2>Scan many endpoints</h2>
+          <p>Put one hostname or host:port per line in <code>targets.txt</code>. Start with endpoints you operate. The scanner bounds concurrent probes and applies the timeout to each network phase.</p>
+          <pre tabindex="0"><code>aizen scan --file targets.txt --concurrency 16 --timeout 5 --format json &gt; tls-results.json</code></pre>
+          <p>Read each report’s <code>target</code>, <code>status</code>, <code>ip</code>, and <code>evidence</code> fields. A failed probe carries an error. See <a href="./scan.html#verify-the-result">how to interpret a successful scan</a>.</p>
+        </section>
+        <section id="private-ca">
+          <h2>Audit a service with a private CA</h2>
+          <p>If your service uses a private CA, give the scanner its PEM trust roots. Keep the hostname from the service certificate in the target.</p>
+          <pre tabindex="0"><code>aizen scan internal.example:8443 --ca-cert private-root.pem --format json</code></pre>
+          <p>Confirm <code>certificate_trust</code> is <code>verified</code>. For a diagnostic probe that skips validation, <code>--insecure</code> marks evidence as <code>unverified</code>.</p>
+        </section>
+        <section id="reports">
+          <h2>Write CBOM and SARIF reports</h2>
+          <p>Use CBOM to inventory the cryptography you observed. Use SARIF to pass findings and probe failures to a compatible CI tool. These two commands create separate reports.</p>
+          <pre tabindex="0"><code>aizen scan --file targets.txt --format cbom &gt; crypto-bom.json
+aizen scan --file targets.txt --format sarif &gt; tls-findings.sarif
+aizen scan --file targets.txt --fail-on-vulnerable</code></pre>
+          <p>Check that the CBOM contains CycloneDX <code>specVersion: 1.6</code> and the SARIF document has <code>version: 2.1.0</code>. In CI, <code>--fail-on-vulnerable</code> makes the scan return exit code 1 if any target lacks affirmative hybrid evidence, including a failed probe.</p>
+        </section>
+        <section id="https-upstream">
+          <h2>Forward to an HTTPS backend</h2>
+          <p>Use this when the backend already serves HTTPS. Provide its CA PEM if it uses a private CA.</p>
+          <pre tabindex="0"><code>aizen gate --listen 127.0.0.1:8443 \
+  --cert server-chain.pem --key server-key.pem \
+  --upstream https://backend.example:8443 --upstream-ca backend-root.pem</code></pre>
+          <p>Request the public hostname through the gateway and confirm it returns the backend response. Scan the gateway and backend separately if you want to compare their handshake evidence. Each TLS leg negotiates independently.</p>
+        </section>
+        <section id="sni">
+          <h2>Serve two hostnames on one port</h2>
+          <p>Give each route its own hostname, certificate and backend. Save this as <code>gate.toml</code> and place the PEM files next to it. Replace the example domains with names covered by those certificates.</p>
+          <pre tabindex="0"><code>[[routes]]
+domain = "api.example.com"
+cert = "api-chain.pem"
+key = "api-key.pem"
+policy = "hybrid-required"
+upstream = "https://api.internal:8443"
+upstream_ca = "internal-ca.pem"
+
+[[routes]]
+domain = "www.example.com"
+cert = "web-chain.pem"
+key = "web-key.pem"
+policy = "hybrid-preferred"
+upstream = "http://127.0.0.1:8080"</code></pre>
+          <pre tabindex="0"><code>aizen gate --listen 127.0.0.1:8443 --config gate.toml</code></pre>
+          <p>Use a hybrid-capable client for <code>api.example.com</code>. To test locally, set the address with <code>curl --resolve api.example.com:8443:127.0.0.1</code> and request <code>https://api.example.com:8443/</code>. Use a trusted certificate or add the CA with <code>--cacert</code>. Repeat for the web hostname and check each backend response. A Host or authority that differs from the selected SNI route returns HTTP 421.</p>
+        </section>
+        <section id="client-mtls">
+          <h2>Require client certificates at the gateway</h2>
+          <p>To require a trusted client certificate, add <code>--client-ca client-ca.pem</code> in single-upstream mode. With TOML routes, add <code>client_ca = &quot;client-ca.pem&quot;</code> to each route that requires it. Use a client certificate signed by that CA.</p>
+          <pre tabindex="0"><code>curl -fsS --cacert gateway-ca.pem \
+  --cert client-chain.pem --key client-key.pem https://www.example.com:8443/</code></pre>
+          <p>Verify that the expected response is returned with the client certificate. Repeat without <code>--cert</code> and <code>--key</code> and confirm the handshake is rejected.</p>
+        </section>
+        <section id="reload">
+          <h2>Rotate gateway certificates on Unix</h2>
+          <p>Use a TOML-backed route and deploy the new cert and matching private key at the existing paths. Record the PID of the gateway you started as <code>gate_pid</code>.</p>
+          <pre tabindex="0"><code>kill -HUP "$gate_pid"
+openssl s_client -connect 127.0.0.1:8443 -servername www.example.com &lt;/dev/null 2&gt;/dev/null |
+  openssl x509 -noout -serial -enddate</code></pre>
+          <p>Compare the serial number to the new certificate. The gateway replaces the TLS identity table after validation. A failed reload keeps the serving table, and existing TLS sessions continue using their original connection. Route policies and upstreams are read at startup.</p>
+        </section>
+        <section id="websocket">
+          <h2>Proxy WebSocket traffic</h2>
+          <p>Point the gateway at an HTTP/1.1 WebSocket backend. Connect your existing WebSocket client to <code>wss://</code> on the gateway with the same path. If the service echoes messages, send a short message and confirm the echo arrives over the upgraded connection. Use a gateway certificate the client trusts.</p>
+        </section>
+        <section id="dns-metrics">
+          <h2>Refresh DNS and scrape gateway metrics</h2>
+          <p>For an upstream hostname, <code>--upstream-dns-ttl 30</code> refreshes addresses every 30 seconds. New TCP connections can use updated addresses while pooled connections can still be reused. To test a DNS change, direct the hostname to a backend serving a different response, then allow the refresh interval and observe a new upstream connection.</p>
+          <p>Enable <code>--metrics-listen 127.0.0.1:9090</code> and request <a href="./http.html#get-metrics"><code>GET /metrics</code></a> after sending gateway traffic. Check that the TLS handshake and HTTP status counters reflect the requests.</p>
+        </section>
+        <section id="tcp-mux">
+          <h2>Tunnel a database and enable Yamux</h2>
+          <p>Follow the <a href="./tunnel.html">Tunnel tutorial</a> for certificate setup. Replace the server’s <code>--target</code> with your database listener, for example <code>127.0.0.1:5432</code>. Point the database client at the tunnel client’s local port, for example <code>127.0.0.1:7000</code>. Confirm an ordinary database connection and a small query work.</p>
+          <p>Restart both tunnel peers with <code>--mux</code> to share an authenticated TLS session across streams. Open two concurrent database client connections and verify each gets an independent response. Disconnecting the shared session closes its streams. A later connection can establish a new session.</p>
+        </section>
+      </article>
+    </main>
+    <aside class="page-outline" aria-label="Page outline">
+      <nav aria-label="On this page">
+        <strong>On this page</strong>
+        <a class="toc-level-1" href="#examples">CLI and configuration examples</a>
+        <a class="toc-level-2" href="#batch">Scan many endpoints</a>
+        <a class="toc-level-2" href="#private-ca">Audit a service with a private CA</a>
+        <a class="toc-level-2" href="#reports">Write CBOM and SARIF reports</a>
+        <a class="toc-level-2" href="#https-upstream">Forward to an HTTPS backend</a>
+        <a class="toc-level-2" href="#sni">Serve two hostnames on one port</a>
+        <a class="toc-level-2" href="#client-mtls">Require client certificates at the gateway</a>
+        <a class="toc-level-2" href="#reload">Rotate gateway certificates on Unix</a>
+        <a class="toc-level-2" href="#websocket">Proxy WebSocket traffic</a>
+        <a class="toc-level-2" href="#dns-metrics">Refresh DNS and scrape gateway metrics</a>
+        <a class="toc-level-2" href="#tcp-mux">Tunnel a database and enable Yamux</a>
+      </nav>
+    </aside>
+  </div>
+</body>
+</html>

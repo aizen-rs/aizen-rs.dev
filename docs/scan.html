@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Check a TLS endpoint | Aizen Docs</title>
+  <meta name="description" content="Find out what TLS version, key exchange group, and certificate trust your endpoint offers.">
+  <link rel="canonical" href="https://aizen-rs.dev/docs/scan.html">
+  <link rel="stylesheet" href="./docs.css">
+</head>
+<body>
+  <header class="top">
+    <nav aria-label="Site">
+      <a href="../">← Aizen</a>
+    </nav>
+  </header>
+  <div class="layout">
+    <aside class="sidebar" aria-label="Guides and references">
+      <nav aria-label="Documentation">
+        <a href="index.html">Overview</a>
+        <div class="sidebar-group">
+          <p>Guides</p>
+          <a href="gate.html">Gate · Web traffic</a>
+          <a href="scan.html" aria-current="page">Scan · Check TLS</a>
+          <a href="tunnel.html">Tunnel · TCP</a>
+        </div>
+        <div class="sidebar-group">
+          <p>Examples</p>
+          <a href="examples.html">CLI and configuration</a>
+          <a href="rust.html">Rust examples</a>
+        </div>
+        <div class="sidebar-group">
+          <p>Reference</p>
+          <a href="cli.html">Command and config options</a>
+          <a href="http.html">Gateway metrics endpoint</a>
+          <details class="api-group">
+            <summary>Rust library reference</summary>
+            <a href="https://docs.rs/aizen/0.3.0/">Aizen CLI on docs.rs ↗</a>
+            <a href="https://docs.rs/aizen-core/0.3.0/">aizen-core ↗</a>
+            <a href="https://docs.rs/aizen-gate/0.3.0/">aizen-gate ↗</a>
+            <a href="https://docs.rs/aizen-scan/0.3.0/">aizen-scan ↗</a>
+            <a href="https://docs.rs/aizen-tunnel/0.3.0/">aizen-tunnel ↗</a>
+          </details>
+        </div>
+      </nav>
+    </aside>
+    <main>
+      <article>
+        <header>
+          <h1 id="check-a-tls-endpoint">Check a TLS endpoint</h1>
+          <p>Use <code>aizen scan</code> to inspect a connection and see the TLS version, negotiated group, and certificate trust.</p>
+        </header>
+        <p class="guide-meta"><strong>Before you begin</strong> Aizen 0.3.0 and a TLS hostname you can reach. For a predictable hybrid result, use the local endpoint from the Gate guide.</p>
+        <section>
+          <h2 id="start-with-a-hostname">1. Start with a hostname</h2>
+          <p>Use an HTTPS hostname you operate or have permission to check. For a first look, the command below uses <code>example.com</code>. If your service uses a different port, include it after the hostname.</p>
+        </section>
+        <section>
+          <h2 id="run-one-scan">2. Run one scan</h2>
+          <pre tabindex="0"><code>aizen scan example.com:443 --timeout 5 --format json</code></pre>
+          <p>For an endpoint that uses your private CA, add <code>--ca-cert</code> with the path to that CA’s PEM file.</p>
+        </section>
+        <section>
+          <h2 id="read-what-changed">3. Read what changed</h2>
+          <p>The endpoint keeps serving traffic as before. You now have a report of the TLS handshake made by the scanner.</p>
+        </section>
+        <section>
+          <h2 id="verify-the-result">4. Verify the result</h2>
+          <ul>
+            <li><code>status: success</code> means this probe completed.</li>
+            <li><code>named_group_name: X25519MLKEM768</code> confirms hybrid key exchange on this probe. The example host may negotiate a different group. For a controlled hybrid result, scan the localhost gateway in the <a href="./gate.html#verify">Gate tutorial</a>.</li>
+            <li><code>certificate_trust: verified</code> confirms that the scanner verified the certificate.</li>
+          </ul>
+          <p>For a file you can pass to CI, use <code>--format cbom</code> or <code>--format sarif</code>.</p>
+        </section>
+        <section id="next-steps">
+          <h2>Next steps</h2>
+          <p>Continue with <a href="./examples.html#batch">batch scanning</a>, <a href="./examples.html#reports">CBOM and SARIF</a>, or the <a href="./cli.html#scan">scan option reference</a>.</p>
+        </section>
+      </article>
+    </main>
+    <aside class="page-outline" aria-label="Page outline">
+      <nav aria-label="On this page">
+        <strong>On this page</strong>
+        <a class="toc-level-1" href="#check-a-tls-endpoint">Check a TLS endpoint</a>
+        <a class="toc-level-2" href="#start-with-a-hostname">1. Start with a hostname</a>
+        <a class="toc-level-2" href="#run-one-scan">2. Run one scan</a>
+        <a class="toc-level-2" href="#read-what-changed">3. Read what changed</a>
+        <a class="toc-level-2" href="#verify-the-result">4. Verify the result</a>
+        <a class="toc-level-2" href="#next-steps">Next steps</a>
+      </nav>
+    </aside>
+  </div>
+</body>
+</html>

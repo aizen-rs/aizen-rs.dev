@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gateway metrics endpoint | Aizen Docs</title>
+  <meta name="description" content="Enable the Aizen gateway metrics listener and inspect its HTTP response and counters.">
+  <link rel="canonical" href="https://aizen-rs.dev/docs/http.html">
+  <link rel="stylesheet" href="./docs.css">
+</head>
+<body>
+  <header class="top">
+    <nav aria-label="Site">
+      <a href="../">← Aizen</a>
+    </nav>
+  </header>
+  <div class="layout">
+    <aside class="sidebar" aria-label="Guides and references">
+      <nav aria-label="Documentation">
+        <a href="index.html">Overview</a>
+        <div class="sidebar-group">
+          <p>Guides</p>
+          <a href="gate.html">Gate · Web traffic</a>
+          <a href="scan.html">Scan · Check TLS</a>
+          <a href="tunnel.html">Tunnel · TCP</a>
+        </div>
+        <div class="sidebar-group">
+          <p>Examples</p>
+          <a href="examples.html">CLI and configuration</a>
+          <a href="rust.html">Rust examples</a>
+        </div>
+        <div class="sidebar-group">
+          <p>Reference</p>
+          <a href="cli.html">Command and config options</a>
+          <a href="http.html" aria-current="page">Gateway metrics endpoint</a>
+          <details class="api-group">
+            <summary>Rust library reference</summary>
+            <a href="https://docs.rs/aizen/0.3.0/">Aizen CLI on docs.rs ↗</a>
+            <a href="https://docs.rs/aizen-core/0.3.0/">aizen-core ↗</a>
+            <a href="https://docs.rs/aizen-gate/0.3.0/">aizen-gate ↗</a>
+            <a href="https://docs.rs/aizen-scan/0.3.0/">aizen-scan ↗</a>
+            <a href="https://docs.rs/aizen-tunnel/0.3.0/">aizen-tunnel ↗</a>
+          </details>
+        </div>
+      </nav>
+    </aside>
+    <main>
+      <article>
+        <header>
+          <h1 id="gateway-metrics-endpoint">Gateway metrics endpoint</h1>
+          <p>Use this reference to scrape the metrics exposed by a running Aizen gateway. Requests on the main gateway listener follow your routes to upstream applications.</p>
+        </header>
+        <section>
+          <h2 id="get-metrics">GET /metrics</h2>
+          <p>To enable the endpoint, add <code>--metrics-listen 127.0.0.1:9090</code> to your existing <code>aizen gate</code> command. The gateway opens a separate plain HTTP listener. The port <code>9090</code> is an example, and the listener is disabled unless you set the flag. See the <a href="./gate.html#metrics">complete startup and verification commands</a>.</p>
+          <pre tabindex="0"><code>curl -i http://127.0.0.1:9090/metrics</code></pre>
+          <h3 id="response">Response</h3>
+          <ul>
+            <li><code>200 OK</code> for <code>GET /metrics</code>. Its body uses Prometheus text format 0.0.4, with <code>Content-Type: text/plain; version=0.0.4</code>.</li>
+            <li><code>404 Not Found</code> for other methods or paths on that listener.</li>
+          </ul>
+          <p>The metrics listener has no built-in authentication. Keep it on loopback for local scraping, or restrict network access if your collector runs elsewhere.</p>
+          <h3 id="exported-metrics">Exported metrics</h3>
+          <dl>
+            <dt><code>aizen_gate_active_connections</code></dt>
+            <dd>Current active connections.</dd>
+            <dt><code>aizen_gate_tls_handshakes_total</code></dt>
+            <dd>Handshake counts by outcome: <code>X25519MLKEM768</code>, <code>classical</code>, or <code>rejected</code>.</dd>
+            <dt><code>aizen_gate_http_responses_total</code></dt>
+            <dd>HTTP response counts by status code. A status is emitted once it has been observed.</dd>
+            <dt><code>aizen_gate_certificate_reloads_total</code></dt>
+            <dd>Successful certificate reloads.</dd>
+          </dl>
+        </section>
+        <section>
+          <h2 id="gateway-and-cli-boundaries">Which ports do Gate, Scan, and Tunnel use?</h2>
+          <ul>
+            <li><strong>Gate:</strong> the main listener receives HTTPS and forwards routed requests to your backend. The separate metrics listener serves <code>GET /metrics</code>. Certificate reload uses <code>SIGHUP</code> on Unix.</li>
+            <li><strong>Scan:</strong> opens outbound connections to the targets you specify and writes reports to standard output. It does not open a listening port.</li>
+            <li><strong>Tunnel:</strong> the client listens for local TCP connections and the server listens for tunnel peers over mutual TLS. Both carry TCP streams. Neither serves HTTP endpoints of its own.</li>
+          </ul>
+          <p><a href="./gate.html">Set up a gateway</a> · <a href="https://docs.rs/aizen-gate/0.3.0/">View the Rust API for aizen-gate</a></p>
+        </section>
+      </article>
+    </main>
+    <aside class="page-outline" aria-label="Page outline">
+      <nav aria-label="On this page">
+        <strong>On this page</strong>
+        <a class="toc-level-1" href="#gateway-metrics-endpoint">Gateway metrics endpoint</a>
+        <a class="toc-level-2" href="#get-metrics">GET /metrics</a>
+        <a class="toc-level-3" href="#response">Response</a>
+        <a class="toc-level-3" href="#exported-metrics">Exported metrics</a>
+        <a class="toc-level-2" href="#gateway-and-cli-boundaries">Gate, Scan, and Tunnel ports</a>
+      </nav>
+    </aside>
+  </div>
+</body>
+</html>

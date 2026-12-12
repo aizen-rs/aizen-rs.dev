@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CLI and configuration reference | Aizen Docs</title>
+  <meta name="description" content="Command options, defaults, and gateway route settings for Aizen 0.3.0.">
+  <link rel="canonical" href="https://aizen-rs.dev/docs/cli.html">
+  <link rel="stylesheet" href="./docs.css">
+</head>
+<body>
+  <header class="top">
+    <nav aria-label="Site">
+      <a href="../">← Aizen</a>
+    </nav>
+  </header>
+  <div class="layout">
+    <aside class="sidebar" aria-label="Guides and references">
+      <nav aria-label="Documentation">
+        <a href="index.html">Overview</a>
+        <div class="sidebar-group">
+          <p>Guides</p>
+          <a href="gate.html">Gate · Web traffic</a>
+          <a href="scan.html">Scan · Check TLS</a>
+          <a href="tunnel.html">Tunnel · TCP</a>
+        </div>
+        <div class="sidebar-group">
+          <p>Examples</p>
+          <a href="examples.html">CLI and configuration</a>
+          <a href="rust.html">Rust examples</a>
+        </div>
+        <div class="sidebar-group">
+          <p>Reference</p>
+          <a href="cli.html" aria-current="page">Command and config options</a>
+          <a href="http.html">Gateway metrics endpoint</a>
+          <details class="api-group">
+            <summary>Rust library reference</summary>
+            <a href="https://docs.rs/aizen/0.3.0/">Aizen CLI on docs.rs ↗</a>
+            <a href="https://docs.rs/aizen-core/0.3.0/">aizen-core ↗</a>
+            <a href="https://docs.rs/aizen-gate/0.3.0/">aizen-gate ↗</a>
+            <a href="https://docs.rs/aizen-scan/0.3.0/">aizen-scan ↗</a>
+            <a href="https://docs.rs/aizen-tunnel/0.3.0/">aizen-tunnel ↗</a>
+          </details>
+        </div>
+      </nav>
+    </aside>
+    <main>
+      <article>
+        <header>
+          <h1 id="cli-reference">CLI and configuration reference</h1>
+          <p>Command options and defaults for Aizen 0.3.0. Run the command with <code>--help</code> to check the version you have installed.</p>
+        </header>
+        <section id="scan">
+          <h2>Scan</h2>
+          <p>Probe TLS negotiation and certificate evidence. <a href="./scan.html">Follow the scan guide</a>.</p>
+          <pre tabindex="0"><code>aizen scan [OPTIONS] [TARGET]...</code></pre>
+          <section class="reference-table" tabindex="0" aria-label="Scan options">
+            <table>
+              <thead><tr><th scope="col">Option</th><th scope="col">Behavior and defaults</th></tr></thead>
+              <tbody>
+                  <tr><th scope="row"><code>-f, --file &lt;PATH&gt;</code></th><td>Read one target per line. Blank lines and lines starting with # are ignored</td></tr>
+                  <tr><th scope="row"><code>-p, --port &lt;PORT&gt;</code></th><td>Default port for targets that omit it [default: 443]</td></tr>
+                  <tr><th scope="row"><code>--policy &lt;POLICY&gt;</code></th><td>TLS key exchange policy [default: hybrid-preferred] [possible values: hybrid-preferred, hybrid-required, classic-only]</td></tr>
+                  <tr><th scope="row"><code>--insecure</code></th><td>Skip certificate chain, hostname and date validation. Mark results unverified</td></tr>
+                  <tr><th scope="row"><code>--ca-cert &lt;CA_CERT&gt;</code></th><td>Additional PEM trust roots for strict certificate verification</td></tr>
+                  <tr><th scope="row"><code>--timeout &lt;TIMEOUT&gt;</code></th><td>Timeout in seconds for each of DNS, TCP connect and TLS handshake [default: 5]</td></tr>
+                  <tr><th scope="row"><code>-c, --concurrency &lt;CONCURRENCY&gt;</code></th><td>Maximum in-flight probes [default: 16]</td></tr>
+                  <tr><th scope="row"><code>--format &lt;FORMAT&gt;</code></th><td>Report format</td></tr>
+                  <tr><th scope="row"><code>--fail-on-vulnerable</code></th><td>Exit 1 if any target lacks positive hybrid negotiation evidence</td></tr>
+                  <tr><th scope="row"><code>-h, --help</code></th><td>Print help (see a summary with &#x27;-h&#x27;)</td></tr>
+              </tbody>
+            </table>
+          </section>
+        </section>
+        <section id="gate">
+          <h2>Gate</h2>
+          <p>Terminate hybrid-capable TLS and forward HTTP requests upstream. <a href="./gate.html">Follow the gate guide</a>.</p>
+          <pre tabindex="0"><code>aizen gate [OPTIONS]</code></pre>
+          <section class="reference-table" tabindex="0" aria-label="Gate options">
+            <table>
+              <thead><tr><th scope="col">Option</th><th scope="col">Behavior and defaults</th></tr></thead>
+              <tbody>
+                  <tr><th scope="row"><code>--listen &lt;LISTEN&gt;</code></th><td>Address and port for incoming TLS connections [default: 127.0.0.1:8443]</td></tr>
+                  <tr><th scope="row"><code>--config &lt;CONFIG&gt;</code></th><td>TOML file defining exact-name SNI routes</td></tr>
+                  <tr><th scope="row"><code>--upstream &lt;UPSTREAM&gt;</code></th><td>HTTP or HTTPS upstream origin, including the scheme</td></tr>
+                  <tr><th scope="row"><code>--cert &lt;CERT&gt;</code></th><td>PEM-encoded server certificate chain, with the leaf first</td></tr>
+                  <tr><th scope="row"><code>--key &lt;KEY&gt;</code></th><td>PEM-encoded private key for the server certificate</td></tr>
+                  <tr><th scope="row"><code>--upstream-ca &lt;UPSTREAM_CA&gt;</code></th><td>Additional PEM trust roots for an HTTPS upstream</td></tr>
+                  <tr><th scope="row"><code>--client-ca &lt;CLIENT_CA&gt;</code></th><td>PEM trust roots for mandatory downstream client certificates</td></tr>
+                  <tr><th scope="row"><code>--policy &lt;POLICY&gt;</code></th><td>Incoming TLS key exchange policy [default: hybrid-preferred] [possible values: hybrid-preferred, hybrid-required]</td></tr>
+                  <tr><th scope="row"><code>--max-connections &lt;MAX_CONNECTIONS&gt;</code></th><td>Maximum concurrent client connections, including handshakes [default: 256]</td></tr>
+                  <tr><th scope="row"><code>--max-inflight-requests &lt;MAX_INFLIGHT_REQUESTS&gt;</code></th><td>Maximum in-flight HTTP requests across ingress connections [default: 256]</td></tr>
+                  <tr><th scope="row"><code>--max-upstream-connections &lt;MAX_UPSTREAM_CONNECTIONS&gt;</code></th><td>Maximum open upstream TCP connections across all routes [default: 256]</td></tr>
+                  <tr><th scope="row"><code>--max-connections-per-upstream &lt;MAX_CONNECTIONS_PER_UPSTREAM&gt;</code></th><td>Maximum open upstream TCP connections per route [default: 8]</td></tr>
+                  <tr><th scope="row"><code>--max-streams-per-connection &lt;MAX_STREAMS_PER_CONNECTION&gt;</code></th><td>Maximum concurrent streams per inbound HTTP/2 connection [default: 32]</td></tr>
+                  <tr><th scope="row"><code>--max-header-bytes &lt;MAX_HEADER_BYTES&gt;</code></th><td>Maximum uncompressed HTTP/2 header list size in bytes [default: 65536]</td></tr>
+                  <tr><th scope="row"><code>--handshake-timeout &lt;HANDSHAKE_TIMEOUT&gt;</code></th><td>Deadline in seconds for each TCP connect or TLS handshake [default: 5]</td></tr>
+                  <tr><th scope="row"><code>--upstream-dns-ttl &lt;UPSTREAM_DNS_TTL&gt;</code></th><td>Interval in seconds between upstream hostname lookups [default: 30]</td></tr>
+                  <tr><th scope="row"><code>--metrics-listen &lt;METRICS_LISTEN&gt;</code></th><td>Optional plain HTTP listener for Prometheus metrics</td></tr>
+                  <tr><th scope="row"><code>--read-timeout &lt;READ_TIMEOUT&gt;</code></th><td>Read idle and HTTP header deadline in seconds [default: 30]</td></tr>
+                  <tr><th scope="row"><code>--write-timeout &lt;WRITE_TIMEOUT&gt;</code></th><td>Write idle deadline in seconds [default: 30]</td></tr>
+                  <tr><th scope="row"><code>--shutdown-timeout &lt;SHUTDOWN_TIMEOUT&gt;</code></th><td>Grace period in seconds to finish in-flight work [default: 15]</td></tr>
+                  <tr><th scope="row"><code>-h, --help</code></th><td>Print help</td></tr>
+              </tbody>
+            </table>
+          </section>
+        </section>
+        <section id="tunnel-client">
+          <h2>Tunnel client</h2>
+          <p>Accept local application TCP connections and send them to a tunnel server. <a href="./tunnel.html">Follow the tunnel client guide</a>.</p>
+          <pre tabindex="0"><code>aizen tunnel client [OPTIONS] --remote &lt;REMOTE&gt; --cert &lt;CERT&gt; --key &lt;KEY&gt; --ca-cert &lt;CA_CERT&gt;</code></pre>
+          <section class="reference-table" tabindex="0" aria-label="Tunnel client options">
+            <table>
+              <thead><tr><th scope="col">Option</th><th scope="col">Behavior and defaults</th></tr></thead>
+              <tbody>
+                  <tr><th scope="row"><code>--listen &lt;LISTEN&gt;</code></th><td>Local plaintext TCP address [default: 127.0.0.1:7000]</td></tr>
+                  <tr><th scope="row"><code>--remote &lt;REMOTE&gt;</code></th><td>Tunnel server hostname or IP and port</td></tr>
+                  <tr><th scope="row"><code>--server-name &lt;SERVER_NAME&gt;</code></th><td>Certificate name to verify, defaulting to the host in --remote</td></tr>
+                  <tr><th scope="row"><code>--cert &lt;CERT&gt;</code></th><td>PEM certificate chain for this endpoint, leaf first</td></tr>
+                  <tr><th scope="row"><code>--key &lt;KEY&gt;</code></th><td>PEM private key for this endpoint</td></tr>
+                  <tr><th scope="row"><code>--ca-cert &lt;CA_CERT&gt;</code></th><td>PEM trust roots for authenticating the tunnel peer</td></tr>
+                  <tr><th scope="row"><code>--mux</code></th><td>Multiplex TCP streams over one authenticated TLS session. Enable on both endpoints</td></tr>
+                  <tr><th scope="row"><code>--max-connections &lt;MAX_CONNECTIONS&gt;</code></th><td>Maximum active connections, including setup [default: 256]</td></tr>
+                  <tr><th scope="row"><code>--connect-timeout &lt;CONNECT_TIMEOUT&gt;</code></th><td>Deadline per connection setup phase, in seconds [default: 5]</td></tr>
+                  <tr><th scope="row"><code>--idle-timeout &lt;IDLE_TIMEOUT&gt;</code></th><td>Maximum time without byte progress in either direction, in seconds [default: 300]</td></tr>
+                  <tr><th scope="row"><code>--shutdown-timeout &lt;SHUTDOWN_TIMEOUT&gt;</code></th><td>Maximum time to drain established tunnels after shutdown, in seconds [default: 15]</td></tr>
+                  <tr><th scope="row"><code>-h, --help</code></th><td>Print help</td></tr>
+              </tbody>
+            </table>
+          </section>
+        </section>
+        <section id="tunnel-server">
+          <h2>Tunnel server</h2>
+          <p>Authenticate tunnel clients and relay them to a fixed TCP target. <a href="./tunnel.html">Follow the tunnel server guide</a>.</p>
+          <pre tabindex="0"><code>aizen tunnel server [OPTIONS] --target &lt;TARGET&gt; --cert &lt;CERT&gt; --key &lt;KEY&gt; --ca-cert &lt;CA_CERT&gt;</code></pre>
+          <section class="reference-table" tabindex="0" aria-label="Tunnel server options">
+            <table>
+              <thead><tr><th scope="col">Option</th><th scope="col">Behavior and defaults</th></tr></thead>
+              <tbody>
+                  <tr><th scope="row"><code>--listen &lt;LISTEN&gt;</code></th><td>Address for incoming tunnel TLS connections [default: 127.0.0.1:9443]</td></tr>
+                  <tr><th scope="row"><code>--target &lt;TARGET&gt;</code></th><td>Fixed target hostname or IP and port</td></tr>
+                  <tr><th scope="row"><code>--cert &lt;CERT&gt;</code></th><td>PEM certificate chain for this endpoint, leaf first</td></tr>
+                  <tr><th scope="row"><code>--key &lt;KEY&gt;</code></th><td>PEM private key for this endpoint</td></tr>
+                  <tr><th scope="row"><code>--ca-cert &lt;CA_CERT&gt;</code></th><td>PEM trust roots for authenticating the tunnel peer</td></tr>
+                  <tr><th scope="row"><code>--mux</code></th><td>Multiplex TCP streams over one authenticated TLS session. Enable on both endpoints</td></tr>
+                  <tr><th scope="row"><code>--max-connections &lt;MAX_CONNECTIONS&gt;</code></th><td>Maximum active connections, including setup [default: 256]</td></tr>
+                  <tr><th scope="row"><code>--connect-timeout &lt;CONNECT_TIMEOUT&gt;</code></th><td>Deadline per connection setup phase, in seconds [default: 5]</td></tr>
+                  <tr><th scope="row"><code>--idle-timeout &lt;IDLE_TIMEOUT&gt;</code></th><td>Maximum time without byte progress in either direction, in seconds [default: 300]</td></tr>
+                  <tr><th scope="row"><code>--shutdown-timeout &lt;SHUTDOWN_TIMEOUT&gt;</code></th><td>Maximum time to drain established tunnels after shutdown, in seconds [default: 15]</td></tr>
+                  <tr><th scope="row"><code>-h, --help</code></th><td>Print help</td></tr>
+              </tbody>
+            </table>
+          </section>
+        </section>
+        <section id="routes">
+          <h2>Gate route configuration</h2>
+          <p>Use <code>aizen gate --config gate.toml</code> to serve multiple hostnames. Add one <code>[[routes]]</code> entry per hostname. Paths to PEM files are relative to the TOML file. See the <a href="./examples.html#sni">two-hostname example</a> for a complete configuration.</p>
+          <dl>
+            <dt><code>domain</code></dt><dd>Exact hostname selected through TLS SNI.</dd>
+            <dt><code>cert</code> and <code>key</code></dt><dd>PEM certificate chain, leaf first, and its matching private key.</dd>
+            <dt><code>upstream</code></dt><dd>Origin URL with an <code>http://</code> or <code>https://</code> scheme.</dd>
+            <dt><code>upstream_ca</code></dt><dd>Optional additional PEM trust roots for the HTTPS backend.</dd>
+            <dt><code>client_ca</code></dt><dd>Optional PEM trust roots. Setting this field requires downstream client certificates.</dd>
+            <dt><code>policy</code></dt><dd><code>hybrid-preferred</code> allows classical fallback and is the default. <code>hybrid-required</code> requires hybrid key exchange.</dd>
+          </dl>
+        </section>
+      </article>
+    </main>
+    <aside class="page-outline" aria-label="Page outline">
+      <nav aria-label="On this page">
+        <strong>On this page</strong>
+        <a class="toc-level-1" href="#cli-reference">CLI and configuration reference</a>
+        <a class="toc-level-2" href="#scan">Scan</a>
+        <a class="toc-level-2" href="#gate">Gate</a>
+        <a class="toc-level-2" href="#tunnel-client">Tunnel client</a>
+        <a class="toc-level-2" href="#tunnel-server">Tunnel server</a>
+        <a class="toc-level-2" href="#routes">Gate route configuration</a>
+      </nav>
+    </aside>
+  </div>
+</body>
+</html>

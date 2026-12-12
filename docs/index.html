@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Get started | Aizen Docs</title>
+  <meta name="description" content="Choose a hands-on guide for Aizen gate, scan, or tunnel.">
+  <link rel="canonical" href="https://aizen-rs.dev/docs/">
+  <link rel="stylesheet" href="./docs.css">
+</head>
+<body>
+  <header class="top">
+    <nav aria-label="Site">
+      <a href="../">← Aizen</a>
+    </nav>
+  </header>
+  <div class="layout">
+    <aside class="sidebar" aria-label="Guides and references">
+      <nav aria-label="Documentation">
+        <a href="index.html" aria-current="page">Overview</a>
+        <div class="sidebar-group">
+          <p>Guides</p>
+          <a href="gate.html">Gate · Web traffic</a>
+          <a href="scan.html">Scan · Check TLS</a>
+          <a href="tunnel.html">Tunnel · TCP</a>
+        </div>
+        <div class="sidebar-group">
+          <p>Examples</p>
+          <a href="examples.html">CLI and configuration</a>
+          <a href="rust.html">Rust examples</a>
+        </div>
+        <div class="sidebar-group">
+          <p>Reference</p>
+          <a href="cli.html">Command and config options</a>
+          <a href="http.html">Gateway metrics endpoint</a>
+          <details class="api-group">
+            <summary>Rust library reference</summary>
+            <a href="https://docs.rs/aizen/0.3.0/">Aizen CLI on docs.rs ↗</a>
+            <a href="https://docs.rs/aizen-core/0.3.0/">aizen-core ↗</a>
+            <a href="https://docs.rs/aizen-gate/0.3.0/">aizen-gate ↗</a>
+            <a href="https://docs.rs/aizen-scan/0.3.0/">aizen-scan ↗</a>
+            <a href="https://docs.rs/aizen-tunnel/0.3.0/">aizen-tunnel ↗</a>
+          </details>
+        </div>
+      </nav>
+    </aside>
+    <main>
+      <article>
+        <header>
+          <h1 id="aizen-docs">Aizen Docs</h1>
+          <p>Aizen is a Rust toolkit for checking TLS and adding hybrid post-quantum protection to services you already run. One command-line tool gives you three ways to get started.</p>
+        </header>
+        <div class="routes">
+          <a href="./gate.html">
+            <h2 id="protect-a-web-app">Protect a web app</h2>
+            <p>I have a website or HTTP service. Put <code>gate</code> in front and verify hybrid HTTPS.</p>
+          </a>
+          <a href="./scan.html">
+            <h2 id="check-a-tls-endpoint">Check a TLS endpoint</h2>
+            <p>I have a hostname and port. Use <code>scan</code> to see what the connection negotiated.</p>
+          </a>
+          <a href="./tunnel.html">
+            <h2 id="protect-a-tcp-connection">Protect a TCP connection</h2>
+            <p>I have a database, RPC service, or TCP listener. Use <code>tunnel</code> to protect the link.</p>
+          </a>
+        </div>
+        <section>
+          <h2 id="how-the-pieces-fit">How the pieces fit</h2>
+          <p><code>gate</code> and <code>tunnel</code> sit next to applications you already run. Gate accepts HTTPS at the edge and forwards HTTP traffic to a web backend. Tunnel protects the TCP link between two Aizen peers. Neither requires changing application code.</p>
+          <p><code>scan</code> connects to a TLS endpoint and reports what its handshake actually negotiated. You can run it before a rollout to see where you stand, then run it again after adding a gateway.</p>
+          <p>All three share Rust TLS policy and handshake evidence through <code>aizen-core</code>. If you’re embedding Aizen in a Rust program, start with <a href="./rust.html">Rust examples</a> or open <strong>Rust library reference</strong> to look up a type or method.</p>
+        </section>
+        <section>
+          <h2 id="install-aizen-first">Install Aizen first</h2>
+          <p>Use Aizen 0.3.0 for these guides. Pick a package on the <a href="../#install">installation page</a> and confirm it with <code>aizen --version</code>.</p>
+        </section>
+      </article>
+    </main>
+    <aside class="page-outline" aria-label="Page outline">
+      <nav aria-label="On this page">
+        <strong>On this page</strong>
+        <a class="toc-level-1" href="#aizen-docs">Aizen Docs</a>
+        <a class="toc-level-2" href="#protect-a-web-app">Protect a web app</a>
+        <a class="toc-level-2" href="#check-a-tls-endpoint">Check a TLS endpoint</a>
+        <a class="toc-level-2" href="#protect-a-tcp-connection">Protect a TCP connection</a>
+        <a class="toc-level-2" href="#how-the-pieces-fit">How the pieces fit</a>
+        <a class="toc-level-2" href="#install-aizen-first">Install Aizen first</a>
+      </nav>
+    </aside>
+  </div>
+</body>
+</html>

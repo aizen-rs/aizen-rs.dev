@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rust library examples | Aizen Docs</title>
+  <meta name="description" content="Embed Aizen in a Rust program with complete, runnable examples for the four library crates.">
+  <link rel="canonical" href="https://aizen-rs.dev/docs/rust.html">
+  <link rel="stylesheet" href="./docs.css">
+</head>
+<body>
+  <header class="top">
+    <nav aria-label="Site">
+      <a href="../">← Aizen</a>
+    </nav>
+  </header>
+  <div class="layout">
+    <aside class="sidebar" aria-label="Guides and references">
+      <nav aria-label="Documentation">
+        <a href="index.html">Overview</a>
+        <div class="sidebar-group">
+          <p>Guides</p>
+          <a href="gate.html">Gate · Web traffic</a>
+          <a href="scan.html">Scan · Check TLS</a>
+          <a href="tunnel.html">Tunnel · TCP</a>
+        </div>
+        <div class="sidebar-group">
+          <p>Examples</p>
+          <a href="examples.html">CLI and configuration</a>
+          <a href="rust.html" aria-current="page">Rust examples</a>
+        </div>
+        <div class="sidebar-group">
+          <p>Reference</p>
+          <a href="cli.html">Command and config options</a>
+          <a href="http.html">Gateway metrics endpoint</a>
+          <details class="api-group">
+            <summary>Rust library reference</summary>
+            <a href="https://docs.rs/aizen/0.3.0/">Aizen CLI on docs.rs ↗</a>
+            <a href="https://docs.rs/aizen-core/0.3.0/">aizen-core ↗</a>
+            <a href="https://docs.rs/aizen-gate/0.3.0/">aizen-gate ↗</a>
+            <a href="https://docs.rs/aizen-scan/0.3.0/">aizen-scan ↗</a>
+            <a href="https://docs.rs/aizen-tunnel/0.3.0/">aizen-tunnel ↗</a>
+          </details>
+        </div>
+      </nav>
+    </aside>
+    <main>
+      <article>
+        <header>
+          <h1 id="rust-examples">Rust library examples</h1>
+          <p>Use these examples when you want to call Aizen from Rust. For terminal commands, start with the <a href="./examples.html">CLI and configuration recipes</a>.</p>
+        </header>
+        <section id="setup">
+          <h2>Create an examples project</h2>
+          <p>Run <code>cargo new aizen-examples</code>, then <code>cd aizen-examples</code> and <code>mkdir -p src/bin</code>. Replace <code>Cargo.toml</code> with this manifest. Each example below is a separate binary in <code>src/bin</code>.</p>
+          <pre tabindex="0"><code class="rust-manifest">[package]
+name = "aizen-examples"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+aizen-core = "=0.3.0"
+aizen-scan = "=0.3.0"
+aizen-gate = "=0.3.0"
+aizen-tunnel = "=0.3.0"
+futures-util = "0.3"
+rustls = { version = "0.23.41", default-features = false, features = ["std"] }
+rustls-pki-types = "1"
+serde_json = "1"
+tokio = { version = "1", features = ["macros", "rt", "net", "io-util", "signal"] }</code></pre>
+        </section>
+        <section id="groups">
+          <h2>Core · List available key exchange groups</h2>
+          <p>Use this when you want to inspect what the hybrid-preferred policy offers, before opening a connection.</p><p>Save this as <code>src/bin/groups.rs</code>.</p>
+          <pre tabindex="0"><code data-rust="groups">use aizen_core::{crypto::key_exchange_groups, policy::NegotiationPolicy};
+
+fn main() {
+    for group in key_exchange_groups(NegotiationPolicy::HybridPreferred) {
+        println!("{group:?}");
+    }
+}</code></pre>
+          <pre tabindex="0"><code>cargo run --bin groups</code></pre>
+          <p>Look for <code>X25519MLKEM768</code>. This prints the policy’s offered groups. To see what a connection negotiated, use the scanner example.</p>
+        </section>
+        <section id="hybrid">
+          <h2>Core · Authorize a hybrid mTLS stream</h2>
+          <p>Copy the CA and server files from <a href="./gate.html#certificate">Gate step 2</a> and the client files from the <a href="./tunnel.html#set-up-trust-and-start-the-peers">Tunnel tutorial</a>. Save this as <code>src/bin/hybrid.rs</code>. An in-memory transport lets you test both peers without opening a port.</p>
+          <pre tabindex="0"><code data-rust="hybrid">use aizen_core::crypto::{HybridClient, HybridServer};
+use rustls::RootCertStore;
+use rustls_pki_types::{pem::PemObject, CertificateDer, PrivateKeyDer};
+use tokio::io::{duplex, AsyncReadExt, AsyncWriteExt};
+
+#[tokio::main(flavor = "current_thread")]
+async fn main() -&gt; Result&lt;(), Box&lt;dyn std::error::Error&gt;&gt; {
+    let mut roots = RootCertStore::empty();
+    roots.add(CertificateDer::from_pem_file("ca.pem")?)?;
+    let server = HybridServer::new(
+        roots.clone(),
+        vec![CertificateDer::from_pem_file("server.pem")?],
+        PrivateKeyDer::from_pem_file("server-key.pem")?,
+    )?;
+    let client = HybridClient::new(
+        roots,
+        vec![CertificateDer::from_pem_file("client.pem")?],
+        PrivateKeyDer::from_pem_file("client-key.pem")?,
+    )?;
+
+    let (client_io, server_io) = duplex(64 * 1024);
+    let (client_stream, server_stream) = tokio::try_join!(
+        client.connect("localhost".try_into()?, client_io),
+        server.accept(server_io),
+    )?;
+
+    let mut client_stream = client_stream.into_stream();
+    let mut server_stream = server_stream.into_stream();
+    client_stream.write_all(b"hello").await?;
+    let mut received = [0; 5];
+    server_stream.read_exact(&amp;mut received).await?;
+    println!("Authorized hybrid stream received: {}", std::str::from_utf8(&amp;received)?);
+    Ok(())
+}</code></pre>
+          <pre tabindex="0"><code>cargo run --bin hybrid</code></pre>
+          <p>Expect <code>Authorized hybrid stream received: hello</code>. Each peer yields an <code>AuthorizedHybridStream</code> only after its certificate and hybrid TLS policy checks succeed.</p>
+        </section>
+        <section id="scan">
+          <h2>Scan · Read a single TLS report</h2>
+          <p>Run the <a href="./gate.html">local gateway</a> first. Copy its <code>ca.pem</code> into this Cargo project so the Rust scanner can verify the gateway certificate.</p><p>Save this as <code>src/bin/scan.rs</code>.</p>
+          <pre tabindex="0"><code data-rust="scan">use aizen_scan::{ScanOptions, Scanner, Target};
+use rustls::RootCertStore;
+use rustls_pki_types::{pem::PemObject, CertificateDer};
+
+#[tokio::main(flavor = "current_thread")]
+async fn main() -&gt; Result&lt;(), Box&lt;dyn std::error::Error&gt;&gt; {
+    let mut roots = RootCertStore::empty();
+    roots.add(CertificateDer::from_pem_file("ca.pem")?)?;
+
+    let scanner = Scanner::new(ScanOptions::default(), roots)?;
+    let result = scanner.scan(Target::parse("localhost:8443", 443)?).await;
+    println!("{}", serde_json::to_string_pretty(&amp;result)?);
+    if !result.has_hybrid_evidence() {
+        return Err("no hybrid TLS evidence".into());
+    }
+    Ok(())
+}</code></pre>
+          <pre tabindex="0"><code>cargo run --bin scan</code></pre>
+          <p>Check the JSON for <code>X25519MLKEM768</code> and <code>certificate_trust: verified</code>. This example exits with an error if hybrid evidence is missing.</p>
+        </section>
+        <section id="batch">
+          <h2>Scan · Process results as they arrive</h2>
+          <p>Use this for a list of endpoints whose certificates chain to <code>ca.pem</code>. Supply each host:port as a separate argument.</p><p>Save this as <code>src/bin/batch.rs</code>.</p>
+          <pre tabindex="0"><code data-rust="batch">use std::num::NonZeroUsize;
+
+use aizen_scan::{ScanOptions, Scanner, Target};
+use futures_util::{pin_mut, stream, StreamExt};
+use rustls::RootCertStore;
+use rustls_pki_types::{pem::PemObject, CertificateDer};
+
+#[tokio::main(flavor = "current_thread")]
+async fn main() -&gt; Result&lt;(), Box&lt;dyn std::error::Error&gt;&gt; {
+    let targets = std::env::args()
+        .skip(1)
+        .map(|arg| Target::parse(&amp;arg, 443))
+        .collect::&lt;Result&lt;Vec&lt;_&gt;, _&gt;&gt;()?;
+    if targets.is_empty() {
+        return Err("pass at least one hostname or host:port".into());
+    }
+
+    let mut roots = RootCertStore::empty();
+    for cert in CertificateDer::pem_file_iter("ca.pem")? {
+        roots.add(cert?)?;
+    }
+    let options = ScanOptions {
+        concurrency: NonZeroUsize::new(8).unwrap(),
+        ..ScanOptions::default()
+    };
+    let scanner = Scanner::new(options, roots)?;
+    let reports = scanner.scan_many(stream::iter(targets));
+    pin_mut!(reports);
+    while let Some(report) = reports.next().await {
+        println!("{}", serde_json::to_string(&amp;report)?);
+    }
+    Ok(())
+}</code></pre>
+          <pre tabindex="0"><code>cargo run --bin batch -- localhost:8443</code></pre>
+          <p>Expect one JSON object per input, in completion order. Failed probes still yield a report with an error.</p>
+        </section>
+        <section id="gate">
+          <h2>Gate · Run a reverse proxy from Rust</h2>
+          <p>Start the original HTTP service in <a href="./gate.html#before">Gate step 1</a>. Copy <code>server.pem</code>, <code>server-key.pem</code> and <code>ca.pem</code> from <a href="./gate.html#certificate">Gate step 2</a> into this project. Free port 8443 if the CLI gateway is already using it.</p><p>Save this as <code>src/bin/gate.rs</code>.</p>
+          <pre tabindex="0"><code data-rust="gate">use aizen_core::crypto::{HybridServer, IngressPolicy};
+use aizen_gate::{Gate, GateLimits};
+use rustls::RootCertStore;
+use rustls_pki_types::{pem::PemObject, CertificateDer, PrivateKeyDer};
+use tokio::net::TcpListener;
+
+#[tokio::main(flavor = "current_thread")]
+async fn main() -&gt; Result&lt;(), Box&lt;dyn std::error::Error&gt;&gt; {
+    let chain = CertificateDer::pem_file_iter("server.pem")?
+        .collect::&lt;Result&lt;Vec&lt;_&gt;, _&gt;&gt;()?;
+    let key = PrivateKeyDer::from_pem_file("server-key.pem")?;
+    let ingress = HybridServer::for_ingress(IngressPolicy::HybridPreferred, chain, key)?;
+    let gate = Gate::new(
+        ingress,
+        "http://127.0.0.1:8080".parse()?,
+        RootCertStore::empty(),
+        GateLimits::default(),
+    )
+    .await?;
+
+    let listener = TcpListener::bind("127.0.0.1:8443").await?;
+    let metrics = TcpListener::bind("127.0.0.1:9090").await?;
+    gate.with_metrics_listener(metrics)
+        .serve(listener, async {
+            let _ = tokio::signal::ctrl_c().await;
+        })
+        .await?;
+    Ok(())
+}</code></pre>
+          <pre tabindex="0"><code>cargo run --bin gate</code></pre>
+          <p>In another terminal, run <code>curl --cacert ca.pem https://localhost:8443/</code> and compare it with the original page. After sending traffic, request <code>http://127.0.0.1:9090/metrics</code>. Stop the program with Ctrl+C.</p>
+        </section>
+        <section id="tunnel">
+          <h2>Tunnel · Embed a multiplexed client and server</h2>
+          <p>Use the server certificate from <a href="./gate.html#certificate">Gate step 2</a> and issue a client certificate as shown in the <a href="./tunnel.html#set-up-trust-and-start-the-peers">Tunnel tutorial</a>. Copy <code>ca.pem</code>, <code>server.pem</code>, <code>server-key.pem</code>, <code>client.pem</code>, and <code>client-key.pem</code> into this project. Leave the HTTP demo on port 8080 running.</p><p>Save this as <code>src/bin/tunnel.rs</code>.</p>
+          <pre tabindex="0"><code data-rust="tunnel">use aizen_core::crypto::{HybridClient, HybridServer};
+use aizen_tunnel::{Tunnel, TunnelLimits};
+use rustls::RootCertStore;
+use rustls_pki_types::{pem::PemObject, CertificateDer, PrivateKeyDer};
+use tokio::net::TcpListener;
+
+#[tokio::main(flavor = "current_thread")]
+async fn main() -&gt; Result&lt;(), Box&lt;dyn std::error::Error&gt;&gt; {
+    let mut roots = RootCertStore::empty();
+    roots.add(CertificateDer::from_pem_file("ca.pem")?)?;
+    let mode = std::env::args().nth(1).unwrap_or_default();
+    let limits = TunnelLimits::default();
+
+    let (tunnel, addr) = match mode.as_str() {
+        "server" =&gt; {
+            let cert = CertificateDer::from_pem_file("server.pem")?;
+            let key = PrivateKeyDer::from_pem_file("server-key.pem")?;
+            let endpoint = HybridServer::new(roots, vec![cert], key)?;
+            let server = Tunnel::server(endpoint, "127.0.0.1:8080", limits).await?;
+            (server, "127.0.0.1:9443")
+        }
+        "client" =&gt; {
+            let cert = CertificateDer::from_pem_file("client.pem")?;
+            let key = PrivateKeyDer::from_pem_file("client-key.pem")?;
+            let endpoint = HybridClient::new(roots, vec![cert], key)?;
+            let client = Tunnel::client(
+                endpoint,
+                "localhost".try_into()?,
+                "127.0.0.1:9443",
+                limits,
+            )
+            .await?;
+            (client, "127.0.0.1:7000")
+        }
+        _ =&gt; return Err("pass server or client".into()),
+    };
+
+    let listener = TcpListener::bind(addr).await?;
+    tunnel.with_mux().serve(listener, async {
+        let _ = tokio::signal::ctrl_c().await;
+    }).await?;
+    Ok(())
+}</code></pre>
+          <pre tabindex="0"><code>cargo run --bin tunnel -- server
+# In another terminal, from the same project directory:
+cargo run --bin tunnel -- client</code></pre>
+          <p>In a third terminal, request <code>http://127.0.0.1:7000/</code> with curl and compare the body with the service on <code>8080</code>. Both peers enable multiplexing. Stop both with Ctrl+C.</p>
+        </section>
+      </article>
+    </main>
+    <aside class="page-outline" aria-label="Page outline">
+      <nav aria-label="On this page">
+        <strong>On this page</strong>
+        <a class="toc-level-1" href="#rust-examples">Rust library examples</a>
+        <a class="toc-level-2" href="#setup">Create an examples project</a>
+        <a class="toc-level-2" href="#groups">Core · List available key exchange groups</a>
+        <a class="toc-level-2" href="#hybrid">Core · Authorize a hybrid mTLS stream</a>
+        <a class="toc-level-2" href="#scan">Scan · Read a single TLS report</a>
+        <a class="toc-level-2" href="#batch">Scan · Process results as they arrive</a>
+        <a class="toc-level-2" href="#gate">Gate · Run a reverse proxy from Rust</a>
+        <a class="toc-level-2" href="#tunnel">Tunnel · Embed a multiplexed client and server</a>
+      </nav>
+    </aside>
+  </div>
+</body>
+</html>

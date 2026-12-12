@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Protect a TCP connection | Aizen Docs</title>
+  <meta name="description" content="Carry a TCP connection between two Aizen peers over mutually authenticated hybrid TLS.">
+  <link rel="canonical" href="https://aizen-rs.dev/docs/tunnel.html">
+  <link rel="stylesheet" href="./docs.css">
+</head>
+<body>
+  <header class="top">
+    <nav aria-label="Site">
+      <a href="../">← Aizen</a>
+    </nav>
+  </header>
+  <div class="layout">
+    <aside class="sidebar" aria-label="Guides and references">
+      <nav aria-label="Documentation">
+        <a href="index.html">Overview</a>
+        <div class="sidebar-group">
+          <p>Guides</p>
+          <a href="gate.html">Gate · Web traffic</a>
+          <a href="scan.html">Scan · Check TLS</a>
+          <a href="tunnel.html" aria-current="page">Tunnel · TCP</a>
+        </div>
+        <div class="sidebar-group">
+          <p>Examples</p>
+          <a href="examples.html">CLI and configuration</a>
+          <a href="rust.html">Rust examples</a>
+        </div>
+        <div class="sidebar-group">
+          <p>Reference</p>
+          <a href="cli.html">Command and config options</a>
+          <a href="http.html">Gateway metrics endpoint</a>
+          <details class="api-group">
+            <summary>Rust library reference</summary>
+            <a href="https://docs.rs/aizen/0.3.0/">Aizen CLI on docs.rs ↗</a>
+            <a href="https://docs.rs/aizen-core/0.3.0/">aizen-core ↗</a>
+            <a href="https://docs.rs/aizen-gate/0.3.0/">aizen-gate ↗</a>
+            <a href="https://docs.rs/aizen-scan/0.3.0/">aizen-scan ↗</a>
+            <a href="https://docs.rs/aizen-tunnel/0.3.0/">aizen-tunnel ↗</a>
+          </details>
+        </div>
+      </nav>
+    </aside>
+    <main>
+      <article>
+        <header>
+          <h1 id="protect-a-tcp-connection">Protect a TCP connection</h1>
+          <p>Run an Aizen peer on each end. The app connects to a local port and the remote peer forwards the bytes to your TCP service.</p>
+        </header>
+        <p class="guide-meta"><strong>Before you begin</strong> Aizen 0.3.0, OpenSSL, curl, and a TCP service. The demo uses the Gate guide to prepare a test backend and CA.</p>
+        <div class="flow">
+          <p><strong>Before</strong> App → TCP service on <code>8080</code></p>
+          <p><strong>After</strong> App → local tunnel on <code>7000</code> → hybrid mTLS on <code>9443</code> → TCP service on <code>8080</code></p>
+        </div>
+        <section>
+          <h2 id="start-with-a-tcp-service">1. Start with a TCP service</h2>
+          <p>Leave the HTTP demo in <a href="./gate.html#before">Gate step 1</a> running. HTTP gives us an easy way to check bytes over TCP. You can use the same approach with a database or RPC service and its normal client.</p>
+        </section>
+        <section>
+          <h2 id="set-up-trust-and-start-the-peers">2. Set up trust and start the peers</h2>
+          <p>Use a fresh temporary workspace from <a href="./gate.html#certificate">Gate step 2</a>. It contains a test CA and a server certificate for <code>localhost</code>. In that directory, issue a client certificate from the same test CA.</p>
+          <pre tabindex="0"><code>openssl req -new -newkey rsa:2048 -nodes   -subj /CN=aizen-demo-client -keyout client-key.pem -out client.csr
+printf 'extendedKeyUsage=clientAuth
+' &gt; client.ext
+openssl x509 -req -in client.csr -CA ca.pem -CAkey ca-key.pem   -CAcreateserial -days 2 -extfile client.ext -out client.pem</code></pre>
+          <p>In that directory, start the server peer and leave it running.</p>
+          <pre tabindex="0"><code>aizen tunnel server --listen 127.0.0.1:9443 --target 127.0.0.1:8080   --cert server.pem --key server-key.pem --ca-cert ca.pem</code></pre>
+          <p>In another terminal in the same directory, start the client peer and leave it running.</p>
+          <pre tabindex="0"><code>aizen tunnel client --listen 127.0.0.1:7000 --remote 127.0.0.1:9443   --server-name localhost --cert client.pem --key client-key.pem --ca-cert ca.pem</code></pre>
+        </section>
+        <section>
+          <h2 id="point-the-app-at-the-local-port">3. Point the app at the local port</h2>
+          <p>Use <code>127.0.0.1:7000</code> as the app’s destination. The application protocol stays the same. The link between the two Aizen peers uses TLS 1.3, mutual certificate authentication, and hybrid <code>X25519MLKEM768</code>. The two local legs carry the original TCP bytes.</p>
+        </section>
+        <section>
+          <h2 id="verify-data-and-authentication">4. Verify data and authentication</h2>
+          <p>Compare the original reply with the response through the tunnel. Both should say <code>Hello from my web app</code>.</p>
+          <pre tabindex="0"><code>curl -fsS http://127.0.0.1:8080/
+curl -fsS --max-time 5 http://127.0.0.1:7000/</code></pre>
+          <p>Try a second client with the wrong expected server name to confirm that peer verification matters. Leave the good client running and open a separate terminal in the test directory.</p>
+          <pre tabindex="0"><code>aizen tunnel client --listen 127.0.0.1:7001 --remote 127.0.0.1:9443   --server-name wrong.example --cert client.pem --key client-key.pem --ca-cert ca.pem</code></pre>
+          <p>In another terminal, run <code>curl -fsS --max-time 5 http://127.0.0.1:7001/</code>. It should fail because the certificate is for <code>localhost</code>. Stop the test peers with Ctrl+C.</p>
+        </section>
+        <section id="next-steps">
+          <h2>Next steps</h2>
+          <p>For persistent sessions, follow the <a href="./examples.html#tcp-mux">Yamux recipe</a>. Refer to <a href="./cli.html#tunnel-client">client options</a> and <a href="./cli.html#tunnel-server">server options</a> for limits and timeouts.</p>
+        </section>
+      </article>
+    </main>
+    <aside class="page-outline" aria-label="Page outline">
+      <nav aria-label="On this page">
+        <strong>On this page</strong>
+        <a class="toc-level-1" href="#protect-a-tcp-connection">Protect a TCP connection</a>
+        <a class="toc-level-2" href="#start-with-a-tcp-service">1. Start with a TCP service</a>
+        <a class="toc-level-2" href="#set-up-trust-and-start-the-peers">2. Set up trust and start the peers</a>
+        <a class="toc-level-2" href="#point-the-app-at-the-local-port">3. Point the app at the local port</a>
+        <a class="toc-level-2" href="#verify-data-and-authentication">4. Verify data and authentication</a>
+        <a class="toc-level-2" href="#next-steps">Next steps</a>
+      </nav>
+    </aside>
+  </div>
+</body>
+</html>
