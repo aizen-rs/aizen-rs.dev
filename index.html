@@ -973,7 +973,7 @@
           <use href="#brand-shield-half" transform="translate(2048 0) scale(-1 1)"/>
         </svg>
         <span class="brand-wordmark">Aizen</span>
-        <span class="version-pill">v0.2.0</span>
+        <span class="version-pill">v0.3.0</span>
       </a>
 
       <div class="nav-group">
@@ -989,7 +989,7 @@
         <div class="ext-links">
           <a href="https://github.com/aizen-rs/aizen" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
           <a class="crates-link" href="https://crates.io/crates/aizen" target="_blank" rel="noopener noreferrer">crates.io ↗</a>
-          <a href="https://docs.rs/aizen/0.2.0" target="_blank" rel="noopener noreferrer">docs.rs ↗</a>
+          <a href="https://docs.rs/aizen/0.3.0" target="_blank" rel="noopener noreferrer">docs.rs ↗</a>
         </div>
 
         <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Toggle color theme">
@@ -1037,6 +1037,9 @@
               <button type="button" class="tab-btn" role="tab" aria-selected="false" data-install-tab="linux-arm64">
                 Linux (ARM64)
               </button>
+              <button type="button" class="tab-btn" role="tab" aria-selected="false" data-install-tab="container">
+                Container
+              </button>
             </div>
 
             <button type="button" class="copy-btn" id="copy-install-btn" aria-label="Copy install commands">
@@ -1046,9 +1049,9 @@
           </div>
 
           <div class="install-body">
-            <pre class="install-panel active" data-install-panel="cargo"><code>cargo install aizen --version 0.2.0 --locked</code></pre>
+            <pre class="install-panel active" data-install-panel="cargo"><code>cargo install aizen --version 0.3.0 --locked</code></pre>
 
-            <pre class="install-panel" data-install-panel="macos"><code>version=v0.2.0
+            <pre class="install-panel" data-install-panel="macos"><code>version=v0.3.0
 target=aarch64-apple-darwin
 package="aizen-${version}-${target}"
 base_url="https://github.com/aizen-rs/aizen/releases/download/${version}"
@@ -1060,7 +1063,7 @@ curl -fLO "${base_url}/${package}.tar.gz" &amp;&amp;
   install -m 0755 "${package}/aizen" "$HOME/.local/bin/aizen" &amp;&amp;
   "$HOME/.local/bin/aizen" --version</code></pre>
 
-            <pre class="install-panel" data-install-panel="linux-x64"><code>version=v0.2.0
+            <pre class="install-panel" data-install-panel="linux-x64"><code>version=v0.3.0
 target=x86_64-unknown-linux-gnu
 package="aizen-${version}-${target}"
 base_url="https://github.com/aizen-rs/aizen/releases/download/${version}"
@@ -1072,7 +1075,7 @@ curl -fLO "${base_url}/${package}.tar.gz" &amp;&amp;
   install -m 0755 "${package}/aizen" "$HOME/.local/bin/aizen" &amp;&amp;
   "$HOME/.local/bin/aizen" --version</code></pre>
 
-            <pre class="install-panel" data-install-panel="linux-arm64"><code>version=v0.2.0
+            <pre class="install-panel" data-install-panel="linux-arm64"><code>version=v0.3.0
 target=aarch64-unknown-linux-gnu
 package="aizen-${version}-${target}"
 base_url="https://github.com/aizen-rs/aizen/releases/download/${version}"
@@ -1083,12 +1086,15 @@ curl -fLO "${base_url}/${package}.tar.gz" &amp;&amp;
   install -d "$HOME/.local/bin" &amp;&amp;
   install -m 0755 "${package}/aizen" "$HOME/.local/bin/aizen" &amp;&amp;
   "$HOME/.local/bin/aizen" --version</code></pre>
+
+            <pre class="install-panel" data-install-panel="container"><code>docker pull ghcr.io/aizen-rs/aizen:0.3.0
+docker run --rm ghcr.io/aizen-rs/aizen:0.3.0 --version</code></pre>
           </div>
 
           <div class="install-footer">
             <span>All release archives are built natively on GitHub Actions with locked dependencies and SHA-256 digests.</span>
-            <a href="https://github.com/aizen-rs/aizen/releases/tag/v0.2.0" target="_blank" rel="noopener noreferrer">
-              View v0.2.0 Release Assets ↗
+            <a href="https://github.com/aizen-rs/aizen/releases/tag/v0.3.0" target="_blank" rel="noopener noreferrer">
+              View v0.3.0 Release Assets ↗
             </a>
           </div>
         </div>
@@ -1165,7 +1171,7 @@ curl -fLO "${base_url}/${package}.tar.gz" &amp;&amp;
             <div>
               <div class="crate-head">
                 <span class="crate-name">aizen-core</span>
-                <span class="crate-role">v0.2.0 · Foundation</span>
+                <span class="crate-role">v0.3.0 · Foundation</span>
               </div>
               <p class="crate-desc">
                 Shared AWS-LC TLS configurations, independent handshake evidence extraction, risk assessment, and compile-time typestate stream authorization.
@@ -1179,7 +1185,7 @@ curl -fLO "${base_url}/${package}.tar.gz" &amp;&amp;
             </div>
             <div class="crate-links">
               <a href="https://crates.io/crates/aizen-core" target="_blank" rel="noopener noreferrer">crates.io ↗</a>
-              <a href="https://docs.rs/aizen-core/0.2.0" target="_blank" rel="noopener noreferrer">docs.rs ↗</a>
+              <a href="https://docs.rs/aizen-core/0.3.0" target="_blank" rel="noopener noreferrer">docs.rs ↗</a>
             </div>
           </article>
 
@@ -1187,7 +1193,7 @@ curl -fLO "${base_url}/${package}.tar.gz" &amp;&amp;
             <div>
               <div class="crate-head">
                 <span class="crate-name">aizen-scan</span>
-                <span class="crate-role">v0.2.0 · Audit &amp; CBOM</span>
+                <span class="crate-role">v0.3.0 · Audit &amp; CBOM</span>
               </div>
               <p class="crate-desc">
                 Bounded asynchronous TLS probe scheduler with Happy Eyeballs phase budgets and streaming CycloneDX 1.6 CBOM export backed by an RAII temp spool.
@@ -1200,7 +1206,7 @@ curl -fLO "${base_url}/${package}.tar.gz" &amp;&amp;
             </div>
             <div class="crate-links">
               <a href="https://crates.io/crates/aizen-scan" target="_blank" rel="noopener noreferrer">crates.io ↗</a>
-              <a href="https://docs.rs/aizen-scan/0.2.0" target="_blank" rel="noopener noreferrer">docs.rs ↗</a>
+              <a href="https://docs.rs/aizen-scan/0.3.0" target="_blank" rel="noopener noreferrer">docs.rs ↗</a>
             </div>
           </article>
 
@@ -1208,7 +1214,7 @@ curl -fLO "${base_url}/${package}.tar.gz" &amp;&amp;
             <div>
               <div class="crate-head">
                 <span class="crate-name">aizen-gate</span>
-                <span class="crate-role">v0.2.0 · Edge Proxy</span>
+                <span class="crate-role">v0.3.0 · Edge Proxy</span>
               </div>
               <p class="crate-desc">
                 TLS-terminating reverse proxy with ClientHello SNI pre-selection, bidirectional ALPN HTTP/2 &amp; HTTP/1.1 streaming, and lock-free certificate snapshot rotation.
@@ -1221,7 +1227,7 @@ curl -fLO "${base_url}/${package}.tar.gz" &amp;&amp;
             </div>
             <div class="crate-links">
               <a href="https://crates.io/crates/aizen-gate" target="_blank" rel="noopener noreferrer">crates.io ↗</a>
-              <a href="https://docs.rs/aizen-gate/0.2.0" target="_blank" rel="noopener noreferrer">docs.rs ↗</a>
+              <a href="https://docs.rs/aizen-gate/0.3.0" target="_blank" rel="noopener noreferrer">docs.rs ↗</a>
             </div>
           </article>
 
@@ -1229,7 +1235,7 @@ curl -fLO "${base_url}/${package}.tar.gz" &amp;&amp;
             <div>
               <div class="crate-head">
                 <span class="crate-name">aizen-tunnel</span>
-                <span class="crate-role">v0.2.0 · L4 Relay</span>
+                <span class="crate-role">v0.3.0 · L4 Relay</span>
               </div>
               <p class="crate-desc">
                 Fixed-route TCP forwarding over mutually authenticated hybrid TLS, requiring verified peer identities and <code>X25519MLKEM768</code> before opening backend sockets.
@@ -1242,7 +1248,7 @@ curl -fLO "${base_url}/${package}.tar.gz" &amp;&amp;
             </div>
             <div class="crate-links">
               <a href="https://crates.io/crates/aizen-tunnel" target="_blank" rel="noopener noreferrer">crates.io ↗</a>
-              <a href="https://docs.rs/aizen-tunnel/0.2.0" target="_blank" rel="noopener noreferrer">docs.rs ↗</a>
+              <a href="https://docs.rs/aizen-tunnel/0.3.0" target="_blank" rel="noopener noreferrer">docs.rs ↗</a>
             </div>
           </article>
 
@@ -1250,7 +1256,7 @@ curl -fLO "${base_url}/${package}.tar.gz" &amp;&amp;
             <div>
               <div class="crate-head">
                 <span class="crate-name">aizen</span>
-                <span class="crate-role">v0.2.0 · CLI</span>
+                <span class="crate-role">v0.3.0 · CLI</span>
               </div>
               <p class="crate-desc">
                 Operator CLI exposing <code>scan</code> (table/JSON/CBOM), <code>gate</code> (CLI or TOML + <code>SIGHUP</code>), and <code>tunnel</code> (client/server) with deterministic exit codes.
@@ -1263,7 +1269,7 @@ curl -fLO "${base_url}/${package}.tar.gz" &amp;&amp;
             </div>
             <div class="crate-links">
               <a href="https://crates.io/crates/aizen" target="_blank" rel="noopener noreferrer">crates.io ↗</a>
-              <a href="https://docs.rs/aizen/0.2.0" target="_blank" rel="noopener noreferrer">docs.rs ↗</a>
+              <a href="https://docs.rs/aizen/0.3.0" target="_blank" rel="noopener noreferrer">docs.rs ↗</a>
             </div>
           </article>
         </div>
@@ -1277,7 +1283,7 @@ curl -fLO "${base_url}/${package}.tar.gz" &amp;&amp;
           <div class="section-kicker">02 · Capabilities Workbench</div>
           <h2 class="section-title">Inspect, Terminate, and Tunnel Post-Quantum Traffic</h2>
           <p class="section-desc">
-            Explore real CLI invocations, CycloneDX 1.6 CBOM output, and multi-host gateway configurations shipped in v0.2.0.
+            Explore real CLI invocations, CycloneDX 1.6 CBOM output, and multi-host gateway configurations shipped in v0.3.0.
           </p>
         </div>
 
@@ -1524,9 +1530,9 @@ kill -HUP $(pidof aizen)</code></pre>
 
       <div class="footer-links">
         <a href="https://github.com/aizen-rs/aizen" target="_blank" rel="noopener noreferrer">GitHub</a>
-        <a href="https://github.com/aizen-rs/aizen/releases/tag/v0.2.0" target="_blank" rel="noopener noreferrer">Releases (v0.2.0)</a>
+        <a href="https://github.com/aizen-rs/aizen/releases/tag/v0.3.0" target="_blank" rel="noopener noreferrer">Releases (v0.3.0)</a>
         <a href="https://crates.io/crates/aizen" target="_blank" rel="noopener noreferrer">crates.io</a>
-        <a href="https://docs.rs/aizen/0.2.0" target="_blank" rel="noopener noreferrer">docs.rs</a>
+        <a href="https://docs.rs/aizen/0.3.0" target="_blank" rel="noopener noreferrer">docs.rs</a>
       </div>
     </div>
   </footer>
