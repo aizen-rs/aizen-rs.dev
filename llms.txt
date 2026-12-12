@@ -1,0 +1,20 @@
+# Aizen
+
+> Open-source Rust toolkit (Apache-2.0 OR MIT) for auditing and deploying hybrid post-quantum TLS (`X25519MLKEM768` via `rustls` + `aws-lc-rs`) in front of existing services with zero backend code changes.
+
+## Core Capabilities
+- **Drop-in Hybrid PQC Reverse Proxy (`aizen-gate`)**: Terminates `X25519MLKEM768` TLS at the edge and forwards traffic over HTTP/1.1, HTTP/2, or WebSocket to unmodified legacy backends. Supports SNI routing, downstream mTLS, zero-downtime `SIGHUP` certificate reloads (`arc-swap`), periodic upstream DNS refresh, and lock-free Prometheus `/metrics`.
+- **Authenticated L4 TCP Tunnel (`aizen-tunnel`)**: Wraps arbitrary internal TCP links (databases, RPC, legacy protocols) in mutually authenticated post-quantum TLS with optional Yamux stream multiplexing (`--mux`).
+- **CI/CD TLS & PQC Auditor (`aizen-scan`)**: Bounded concurrent scanner that inspects X.509 certificates and negotiated key exchange groups, streaming CycloneDX 1.6 CBOM or SARIF 2.1.0 reports.
+- **Typestate Rust Library (`aizen-core`)**: Enforces TLS protocol version, hybrid key exchange group (`X25519MLKEM768`), and peer certificate verification at compile time via `AuthorizedHybridStream<IO>`.
+
+## Quick Start
+- Install CLI: `cargo install aizen` or `cargo binstall aizen`
+- Docker image: `ghcr.io/aizen-rs/aizen:0.3.0`
+- Audit an endpoint: `aizen scan example.com --format sarif`
+- Generate CBOM: `aizen scan example.com --format cbom`
+
+## Links
+- Website & Documentation: [https://aizen-rs.dev](https://aizen-rs.dev)
+- Source Code: [https://github.com/aizen-rs/aizen](https://github.com/aizen-rs/aizen)
+- Crates.io: [https://crates.io/crates/aizen](https://crates.io/crates/aizen)
