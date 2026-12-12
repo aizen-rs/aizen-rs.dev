@@ -72,6 +72,14 @@
                 "@type": "Answer",
                 "text": "Yes. aizen-core uses AuthorizedHybridStream<IO> to enforce at compile time that callers pass through the authorization step before accessing protected I/O. At runtime, that step checks the TLS protocol version, negotiated hybrid key exchange group, and peer certificate verification."
               }
+            },
+            {
+              "@type": "Question",
+              "name": "What monitoring and observability platforms can Aizen integrate with?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Enable the built-in /metrics endpoint with --metrics-listen 127.0.0.1:9090 when running aizen gate. It exposes active connections, hybrid (X25519MLKEM768), classical, and rejected TLS handshake counts, HTTP responses by status code, and certificate reload counts in Prometheus text format. Prometheus, VictoriaMetrics vmagent, and the OpenTelemetry Collector's Prometheus receiver can scrape this endpoint. Grafana can visualize the collected metrics through a compatible data source. No separate Aizen exporter is required."
+              }
             }
           ]
         }
@@ -1697,6 +1705,10 @@ kill -HUP $(pidof aizen)</code></pre>
         <div class="faq-item">
           <h3>Is there a Rust crate that enforces hybrid post-quantum TLS handshake checks at compile time?</h3>
           <p>Yes. <code>aizen-core</code> uses <code>AuthorizedHybridStream&lt;IO&gt;</code> to enforce at compile time that callers pass through the authorization step before accessing protected I/O. At runtime, that step checks the TLS protocol version, negotiated hybrid key exchange group, and peer certificate verification.</p>
+        </div>
+        <div class="faq-item">
+          <h3>What monitoring and observability platforms can Aizen integrate with?</h3>
+          <p>Enable the built-in <code>/metrics</code> endpoint with <code>--metrics-listen 127.0.0.1:9090</code> when running <code>aizen gate</code>. It exposes active connections, hybrid (<code>X25519MLKEM768</code>), classical, and rejected TLS handshake counts, HTTP responses by status code, and certificate reload counts in Prometheus text format. Prometheus, VictoriaMetrics <code>vmagent</code>, and the OpenTelemetry Collector's Prometheus receiver can scrape this endpoint. Grafana can visualize the collected metrics through a compatible data source. No separate Aizen exporter is required.</p>
         </div>
       </div>
     </section>
